@@ -343,7 +343,7 @@ static int ntfs_pkcs12_load_pfxfile(const char *keyfile, u8 **pfx,
 		ntfs_log_error("Key file has zero size.\n");
 		goto file_out;
 	}
-	*pfx = malloc(key_stat.st_size + 1);
+	*pfx = ntfs_malloc(key_stat.st_size + 1);
 	if (!*pfx) {
 		ntfs_log_perror("Failed to allocate buffer for key file "
 			"contents");
@@ -368,7 +368,7 @@ static int ntfs_pkcs12_load_pfxfile(const char *keyfile, u8 **pfx,
 	*pfx_size = key_stat.st_size;
 	return 0;
 free_out:
-	free(*pfx);
+	ntfs_free(*pfx);
 file_out:
 	close(f);
 	return -1;
@@ -594,7 +594,7 @@ check_again:
 			 * output and was also identical both on big and little
 			 * endian so gnutls should be endianness safe.
 			 */
-			char *buf = malloc(8192);
+			char *buf = ntfs_malloc(8192);
 			size_t bufsize = 8192;
 			err = gnutls_x509_privkey_export_pkcs8(pkey,
 				GNUTLS_X509_FMT_PEM, "", GNUTLS_PKCS_PLAIN, buf,
@@ -604,7 +604,7 @@ check_again:
 				exit(1);
 			}
 			ntfs_log_error("%s\n", buf);
-			free(buf);
+			ntfs_free(buf);
 #endif
 			/* Convert the private key to our internal format. */
 			rsa_key = ntfs_rsa_private_key_import_from_gnutls(pkey);
@@ -1059,7 +1059,7 @@ static ntfs_fek *ntfs_fek_import_from_raw(u8 *fek_buf, unsigned fek_size)
 		errno = EINVAL;
 		return NULL;
 	}
-	fek = malloc(((((sizeof(*fek) + 7) & ~7) + key_size + 7) & ~7) +
+	fek = ntfs_malloc(((((sizeof(*fek) + 7) & ~7) + key_size + 7) & ~7) +
 			sizeof(gcry_cipher_hd_t));
 	if (!fek) {
 		errno = ENOMEM;
@@ -1141,7 +1141,7 @@ static ntfs_fek *ntfs_fek_import_from_raw(u8 *fek_buf, unsigned fek_size)
 	}
 	return fek;
 out:
-	free(fek);
+	ntfs_free(fek);
 	errno = err;
 	return NULL;
 }
@@ -1154,7 +1154,7 @@ static void ntfs_fek_release(ntfs_fek *fek)
 	if (fek->des_gcry_cipher_hd_ptr)
 		gcry_cipher_close(*fek->des_gcry_cipher_hd_ptr);
 	gcry_cipher_close(fek->gcry_cipher_hd);
-	free(fek);
+	ntfs_free(fek);
 }
 
 /**
@@ -1266,7 +1266,7 @@ static ntfs_fek *ntfs_inode_fek_get(ntfs_inode *inode,
 	if (df_array)
 		fek = ntfs_df_array_fek_get(df_array, rsa_key, thumbprint,
 				thumbprint_size);
-	free(efs);
+	ntfs_free(efs);
 	return fek;
 }
 
@@ -1371,13 +1371,13 @@ static int ntfs_cat_decrypt(ntfs_inode *inode, ntfs_fek *fek)
 	s64 old_data_size, old_initialized_size;
 	int i;
 
-	buffer = malloc(bufsize);
+	buffer = ntfs_malloc(bufsize);
 	if (!buffer)
 		return 1;
 	attr = ntfs_attr_open(inode, AT_DATA, NULL, 0);
 	if (!attr) {
 		ntfs_log_error("Cannot cat a directory.\n");
-		free(buffer);
+		ntfs_free(buffer);
 		return 1;
 	}
 	total = attr->data_size;
@@ -1421,7 +1421,7 @@ static int ntfs_cat_decrypt(ntfs_inode *inode, ntfs_fek *fek)
 	attr->initialized_size = old_initialized_size;
 	NAttrSetEncrypted(attr);
 	ntfs_attr_close(attr);
-	free(buffer);
+	ntfs_free(buffer);
 	return 0;
 }
 
@@ -1442,7 +1442,7 @@ static int ntfs_feed_encrypt(ntfs_inode *inode, ntfs_fek *fek)
 	int count;
 	int i;
 
-	buffer = (unsigned char*)malloc(bufsize);
+	buffer = (unsigned char*)ntfs_malloc(bufsize);
 	if (!buffer)
 		return 1;
 	attr = ntfs_attr_open(inode, AT_DATA, NULL, 0);
@@ -1519,10 +1519,10 @@ static int ntfs_feed_encrypt(ntfs_inode *inode, ntfs_fek *fek)
 	inode->last_data_change_time = ntfs_current_time();
 	NAttrSetEncrypted(attr);
 	ntfs_attr_close(attr);
-	free(buffer);
+	ntfs_free(buffer);
 	return 0;
 rejected :
-	free(buffer);
+	ntfs_free(buffer);
 	return (-1);
 }
 
@@ -1570,7 +1570,7 @@ int main(int argc, char *argv[])
 			"encrypted: ");
 	if (!password) {
 		ntfs_log_perror("Failed to obtain user password");
-		free(pfx_buf);
+		ntfs_free(pfx_buf);
 		ntfs_crypto_deinit();
 		return 1;
 	}
@@ -1580,7 +1580,7 @@ int main(int argc, char *argv[])
 	/* Destroy the password. */
 	memset(password, 0, strlen(password));
 	/* No longer need the pfx file contents. */
-	free(pfx_buf);
+	ntfs_free(pfx_buf);
 	if (!rsa_key) {
 		ntfs_log_error("Failed to extract the private RSA key.\n");
 		ntfs_crypto_deinit();

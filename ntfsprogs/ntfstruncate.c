@@ -62,6 +62,7 @@
 #include "attrib.h"
 #include "inode.h"
 #include "layout.h"
+#include "misc.h"
 #include "volume.h"
 #include "utils.h"
 #include "attrdef.h"
@@ -341,7 +342,7 @@ static void dump_resident_attr_val(ATTR_TYPES type, char *val, u32 val_len)
 	case AT_VOLUME_NAME:
 		printf("Volume name length = %u\n", (unsigned int)val_len);
 		if (val_len) {
-			buf = calloc(1, val_len);
+			buf = ntfs_calloc(val_len);
 			if (!buf)
 				err_exit("Failed to allocate internal buffer: "
 						"%s\n", strerror(errno));
@@ -350,7 +351,7 @@ static void dump_resident_attr_val(ATTR_TYPES type, char *val, u32 val_len)
 				printf("Volume name contains non-displayable "
 						"Unicode characters.\n");
 			printf("Volume name = %s\n", buf);
-			free(buf);
+			ntfs_free(buf);
 		}
 		return;
 	case AT_VOLUME_INFORMATION:

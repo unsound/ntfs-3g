@@ -183,7 +183,7 @@
 		 : (ops->op_name ?				 \
 			 ops->op_name(ni, reparse, __VA_ARGS__)  \
 			 : -EOPNOTSUPP))),			 \
-		 free(reparse)
+		 ntfs_free(reparse)
 
 typedef enum {
 	FSTYPE_NONE,
@@ -547,9 +547,9 @@ static int ntfs_macfuse_getxtimes(const char *org_path,
 exit:
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -670,7 +670,7 @@ static int junction_getstat(ntfs_inode *ni,
 			stbuf->st_size = ntfs_bad_reparse_lth;
 		stbuf->st_blocks = (ni->allocated_size + 511) >> 9;
 		stbuf->st_mode = S_IFLNK;
-		free(target);
+		ntfs_free(target);
 		res = 0;
 	} else {
 		res = -errno;
@@ -795,7 +795,7 @@ static int ntfs_fuse_getstat(struct SECURITY_CONTEXT *scx,
 				stbuf->st_nlink =
 					le16_to_cpu(ni->mrec->link_count);
 				stbuf->st_mode = S_IFLNK;
-				free(target);
+				ntfs_free(target);
 			} else {
 				res = -errno;
 				goto exit;
@@ -875,7 +875,7 @@ static int ntfs_fuse_getstat(struct SECURITY_CONTEXT *scx,
 				if (ntfs_attr_pread(na, 0, na->data_size,
 						intx_file) != na->data_size) {
 					res = -errno;
-					free(intx_file);
+					ntfs_free(intx_file);
 					ntfs_attr_close(na);
 					goto exit;
 				}
@@ -912,15 +912,15 @@ static int ntfs_fuse_getstat(struct SECURITY_CONTEXT *scx,
 							     &target, 0);
 					if (len < 0) {
 						res = -errno;
-						free(intx_file);
+						ntfs_free(intx_file);
 						ntfs_attr_close(na);
 						goto exit;
 					}
-					free(target);
+					ntfs_free(target);
 					stbuf->st_mode = S_IFLNK;
 					stbuf->st_size = len;
 				}
-				free(intx_file);
+				ntfs_free(intx_file);
 			}
 			ntfs_attr_close(na);
 		}
@@ -1100,7 +1100,7 @@ static int junction_readlink(ntfs_inode *ni,
 						ntfs_bad_reparse,
 						(long)le32_to_cpu(tag));
 				if (lth != ntfs_bad_reparse_lth) {
-					free(*pbuf);
+					ntfs_free(*pbuf);
 					*pbuf = (char*)NULL;
 					res = -errno;
 				}
@@ -1148,12 +1148,12 @@ static void ntfs_fuse_readlink(fuse_req_t req, fuse_ino_t ino)
 		buf = ntfs_make_symlink(ni, ctx->abs_mnt_point);
 #endif /* DISABLE_PLUGINS */
 		if (!buf && (errno == EOPNOTSUPP)) {
-			buf = (char*)malloc(ntfs_bad_reparse_lth + 1);
+			buf = (char*)ntfs_malloc(ntfs_bad_reparse_lth + 1);
 			if (buf) {
 				reparse = ntfs_get_reparse_point(ni);
 				if (reparse) {
 					tag = reparse->reparse_tag;
-					free(reparse);
+					ntfs_free(reparse);
 				} else
 					tag = const_cpu_to_le32(0);
 				lth = snprintf(buf, ntfs_bad_reparse_lth + 1,
@@ -1161,7 +1161,7 @@ static void ntfs_fuse_readlink(fuse_req_t req, fuse_ino_t ino)
 						(long)le32_to_cpu(tag));
 				res = 0;
 				if (lth != ntfs_bad_reparse_lth) {
-					free(buf);
+					ntfs_free(buf);
 					buf = (char*)NULL;
 				}
 			}
@@ -1213,7 +1213,7 @@ static void ntfs_fuse_readlink(fuse_req_t req, fuse_ino_t ino)
 	}
 exit:
 	if (intx_file)
-		free(intx_file);
+		ntfs_free(intx_file);
 	if (na)
 		ntfs_attr_close(na);
 	if (ntfs_inode_close(ni))
@@ -1223,7 +1223,7 @@ exit:
 		fuse_reply_err(req, -res);
 	else
 		fuse_reply_readlink(req, buf);
-	free(buf);
+	ntfs_free(buf);
 }
 
 static int ntfs_fuse_filler(ntfs_fuse_fill_context_t *fill_ctx,
@@ -1369,7 +1369,7 @@ static int ntfs_fuse_filler(ntfs_fuse_fill_context_t *fill_ctx,
 		}
 	}
         
-	free(filename);
+	ntfs_free(filename);
 	return ret;
 }
 
@@ -1453,7 +1453,7 @@ static void ntfs_fuse_releasedir(fuse_req_t req,
 		current = fill->first;
 		while (current) {
 			current = current->next;
-			free(fill->first);
+			ntfs_free(fill->first);
 			fill->first = current;
 		}
 #ifndef DISABLE_PLUGINS
@@ -1476,7 +1476,7 @@ static void ntfs_fuse_releasedir(fuse_req_t req,
 		}
 #endif /* DISABLE_PLUGINS */
 		fill->ino = 0;
-		free(fill);
+		ntfs_free(fill);
 	}
 	fuse_reply_err(req, -res);
 }
@@ -1502,7 +1502,7 @@ static void ntfs_fuse_readdir(fuse_req_t req, fuse_ino_t ino, size_t size,
 			current = fill->first;
 			while (current) {
 				current = current->next;
-				free(fill->first);
+				ntfs_free(fill->first);
 				fill->first = current;
 			}
 			fill->filled = FALSE;
@@ -1563,7 +1563,7 @@ static void ntfs_fuse_readdir(fuse_req_t req, fuse_ino_t ino, size_t size,
 					    && ((loc < off) || !first->off)) {
 						loc += first->off;
 						fill->first = first->next;
-						free(first);
+						ntfs_free(first);
 						first = fill->first;
 					}
 					current = first;
@@ -1575,7 +1575,7 @@ static void ntfs_fuse_readdir(fuse_req_t req, fuse_ino_t ino, size_t size,
 			current = fill->first;
 			while (current && !current->off) {
 				current = current->next;
-				free(fill->first);
+				ntfs_free(fill->first);
 				fill->first = current;
 			}
 		}
@@ -1583,7 +1583,7 @@ static void ntfs_fuse_readdir(fuse_req_t req, fuse_ino_t ino, size_t size,
 			if (current) {
 				fuse_reply_buf(req, current->buf, current->off);
 				fill->first = current->next;
-				free(current);
+				ntfs_free(current);
 			} else {
 				fuse_reply_buf(req, (char*)NULL, 0);
 				/* reply sent, now must exit with no error */
@@ -1690,7 +1690,7 @@ close:
 	} else
 		res = -errno;
 	if (res >= 0) {
-		of = (struct open_file*)malloc(sizeof(struct open_file));
+		of = (struct open_file*)ntfs_malloc(sizeof(struct open_file));
 		if (of) {
 			of->parent = 0;
 			of->ino = ino;
@@ -1803,7 +1803,7 @@ exit:
 		fuse_reply_err(req, -res);
 	else
 		fuse_reply_buf(req, buf, total);
-	free(buf);
+	ntfs_free(buf);
 }
 
 static void ntfs_fuse_write(fuse_req_t req, fuse_ino_t ino, const char *buf, 
@@ -2441,7 +2441,7 @@ static int ntfs_fuse_create(fuse_req_t req, fuse_ino_t parent, const char *name,
 				ni = (ntfs_inode*)NULL;
 				errno = EOPNOTSUPP;
 			}
-			free(reparse);
+			ntfs_free(reparse);
 #else /* DISABLE_PLUGINS */
 			ni = (ntfs_inode*)NULL;
 			errno = EOPNOTSUPP;
@@ -2528,13 +2528,13 @@ static int ntfs_fuse_create(fuse_req_t req, fuse_ino_t parent, const char *name,
 #endif
 
 exit:
-	free(uname);
+	ntfs_free(uname);
 	if (ntfs_inode_close(dir_ni))
 		set_fuse_error(&res);
 	if (utarget)
-		free(utarget);
+		ntfs_free(utarget);
 	if ((res >= 0) && fi) {
-		of = (struct open_file*)malloc(sizeof(struct open_file));
+		of = (struct open_file*)ntfs_malloc(sizeof(struct open_file));
 		if (of) {
 			of->parent = 0;
 			of->ino = e->ino;
@@ -2681,7 +2681,7 @@ exit:
 		set_fuse_error(&res);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(uname);
+	ntfs_free(uname);
 	return (res);
 }
 
@@ -2848,7 +2848,7 @@ static int ntfs_fuse_rm(fuse_req_t req, fuse_ino_t parent, const char *name,
 				}
 				dir_ni = (ntfs_inode*)NULL;
 			}
-			free(ugname);
+			ntfs_free(ugname);
 			res = ntfs_fuse_newlink(req, of->ino, parent, ghostname,
 					(struct fuse_entry_param*)NULL);
 			if (res)
@@ -2890,7 +2890,7 @@ exit:
 	if (ntfs_inode_close(dir_ni) && !res)
 		res = -errno;
 out :
-	free(uname);
+	ntfs_free(uname);
 	return res;
 }
 
@@ -3021,7 +3021,7 @@ static int ntfs_fuse_rename_existing_dest(fuse_req_t req, fuse_ino_t ino,
 					xino, newparent, newname, tmp);
 #endif
 	}
-	free(tmp);
+	ntfs_free(tmp);
 	return ret;
 }
 
@@ -3184,7 +3184,7 @@ out:
 			of->previous->next = of->next;
 		else
 			ctx->open_files = of->next;
-		free(of);
+		ntfs_free(of);
 	}
 	if (res)
 		fuse_reply_err(req, -res);
@@ -3276,7 +3276,7 @@ fail :
 	else
 		fuse_reply_ioctl(req, 0, buf, out_bufsz);
 	if (buf)
-		free(buf);
+		ntfs_free(buf);
 }
 #endif /* defined(FUSE_INTERNAL) || (FUSE_VERSION >= 28) */
 
@@ -3486,7 +3486,7 @@ static int fix_xattr_prefix(const char *name, int namespace, ntfschar **lename)
 			strcpy(prefixed,xattr_ntfs_3g);
 			strcat(prefixed,name);
 			len = ntfs_mbstoucs(prefixed, lename);
-			free(prefixed);
+			ntfs_free(prefixed);
 		} else
 			len = -1;
 		break;
@@ -3536,7 +3536,7 @@ static void ntfs_fuse_listxattr(fuse_req_t req, fuse_ino_t ino, size_t size)
 		goto exit;
 	}
 	if (size) {
-		list = (char*)malloc(size);
+		list = (char*)ntfs_malloc(size);
 		if (!list) {
 			ret = -errno;
 			goto exit;
@@ -3565,7 +3565,7 @@ out :
 			fuse_reply_buf(req, list, ret);
 		else
 			fuse_reply_xattr(req, ret);
-	free(list);
+	ntfs_free(list);
 }
 
 #if defined(__APPLE__) || defined(__DARWIN__)
@@ -3668,7 +3668,7 @@ static void ntfs_fuse_getxattr(fuse_req_t req, fuse_ino_t ino, const char *name,
 				fuse_reply_buf(req, value, rsize);
 			else
 				fuse_reply_xattr(req, rsize);
-		free(value);
+		ntfs_free(value);
 		return;
 	}
 	if (ctx->streams == NF_STREAMS_INTERFACE_NONE) {
@@ -3750,7 +3750,7 @@ static void ntfs_fuse_getxattr(fuse_req_t req, fuse_ino_t ino, const char *name,
 exit:
 	if (na)
 		ntfs_attr_close(na);
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 
@@ -3762,7 +3762,7 @@ out :
 			fuse_reply_buf(req, value, (size_t)rsize);
 		else
 			fuse_reply_xattr(req, (size_t)rsize);
-	free(value);
+	ntfs_free(value);
 }
 
 #if defined(__APPLE__) || defined(__DARWIN__)
@@ -4018,7 +4018,7 @@ static void ntfs_fuse_setxattr(fuse_req_t req, fuse_ino_t ino, const char *name,
 exit:
 	if (na)
 		ntfs_attr_close(na);
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 out :
@@ -4215,7 +4215,7 @@ static void ntfs_fuse_removexattr(fuse_req_t req, fuse_ino_t ino, const char *na
 		}
 	}
 exit:
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 out :
@@ -4772,7 +4772,7 @@ int main(int argc, char *argv[])
 				opts.mnt_point = ctx->abs_mnt_point;
 #endif /* defined(__sun) && defined (__SVR4) */
 			} else {
-				free(ctx->abs_mnt_point);
+				ntfs_free(ctx->abs_mnt_point);
 				ctx->abs_mnt_point = (char*)NULL;
 			}
 		}
@@ -4920,7 +4920,7 @@ int main(int argc, char *argv[])
 	 * too difficult to fix the unmountable mapping file.
 	 */
 	if (ctx->xattrmap_path)
-		free(ctx->xattrmap_path);
+		ntfs_free(ctx->xattrmap_path);
 #endif /* defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS) */
 
 #ifndef DISABLE_PLUGINS
@@ -4960,7 +4960,7 @@ int main(int argc, char *argv[])
 err_out:
 	ntfs_mount_error(opts.device, opts.mnt_point, err);
 	if (ctx->abs_mnt_point)
-		free(ctx->abs_mnt_point);
+		ntfs_free(ctx->abs_mnt_point);
 #if defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS)
 	ntfs_xattr_free_mapping(xattr_mapping);
 #endif /* defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS) */
@@ -4969,10 +4969,10 @@ err2:
 #ifndef DISABLE_PLUGINS
 	close_reparse_plugins(ctx);
 #endif /* DISABLE_PLUGINS */
-	free(ctx);
-	free(parsed_options);
-	free(opts.options);
-	free(opts.device);
+	ntfs_free(ctx);
+	ntfs_free(parsed_options);
+	ntfs_free(opts.options);
+	ntfs_free(opts.device);
 	return err;
 }
 

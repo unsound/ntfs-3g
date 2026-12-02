@@ -424,7 +424,7 @@ static BOOL bitmap_deallocate(LCN lcn, s64 length)
 					q->next = p->next;
 				else
 					g_allocation = p->next;
-				free(p);
+				ntfs_free(p);
 				/* reallocate the beginning and the end */
 				if (begin_length
 				    && !bitmap_allocate(first - begin_length,
@@ -804,7 +804,7 @@ static BOOL append_to_bad_blocks(unsigned long long block)
 	long long *new_buf;
 
 	if (!(g_num_bad_blocks & 15)) {
-		new_buf = realloc(g_bad_blocks, (g_num_bad_blocks + 16) *
+		new_buf = ntfs_realloc(g_bad_blocks, (g_num_bad_blocks + 16) *
 							sizeof(long long));
 		if (!new_buf) {
 			ntfs_log_perror("Reallocating memory for bad blocks "
@@ -988,7 +988,7 @@ static s64 ntfs_rlwrite(struct ntfs_device *dev, const runlist *rl,
 			return -1;
 		bytes_written = mkntfs_write(dev, b, delta);
 		eo = errno;
-		free(b);
+		ntfs_free(b);
 		errno = eo;
 		if (bytes_written == -1LL)
 			return bytes_written;
@@ -1106,7 +1106,7 @@ static runlist * allocate_scattered_clusters(s64 clusters)
 			 */
 			if ((rlpos + 2) * (int)sizeof(runlist) >= rlsize) {
 				rlsize += 4096; /* PAGE_SIZE */
-				rlt = realloc(rl, rlsize);
+				rlt = ntfs_realloc(rl, rlsize);
 				if (!rlt)
 					goto err_end;
 				rl = rlt;
@@ -1150,7 +1150,7 @@ err_end:
 		/* Deallocate all allocated clusters. */
 		deallocate_scattered_clusters(rl);
 		/* Free the runlist. */
-		free(rl);
+		ntfs_free(rl);
 	}
 	return NULL;
 }
@@ -1812,7 +1812,7 @@ err_out:
 	if (ctx)
 		ntfs_attr_put_search_ctx(ctx);
 	ntfs_ucsfree(uname);
-	free(rl);
+	ntfs_free(rl);
 	return err;
 }
 
@@ -2074,7 +2074,7 @@ static int add_attr_file_name(MFT_RECORD *m, const leMFT_REF parent_dir,
 	fn->file_attributes = flags;
 	/* These are in a union so can't have both. */
 	if (packed_ea_size && reparse_point_tag) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (packed_ea_size) {
@@ -2087,11 +2087,11 @@ static int add_attr_file_name(MFT_RECORD *m, const leMFT_REF parent_dir,
 	uname = fn->file_name;
 	i = ntfs_mbstoucs_libntfscompat(file_name, &uname, i);
 	if (i < 1) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (i > 0xff) {
-		free(fn);
+		ntfs_free(fn);
 		return -ENAMETOOLONG;
 	}
 	/* No terminating null in file names. */
@@ -2100,7 +2100,7 @@ static int add_attr_file_name(MFT_RECORD *m, const leMFT_REF parent_dir,
 	i = insert_resident_attr_in_mft_record(m, AT_FILE_NAME, NULL, 0,
 			CASE_SENSITIVE, const_cpu_to_le16(0),
 			RESIDENT_ATTR_IS_INDEXED, (u8*)fn, fn_size);
-	free(fn);
+	ntfs_free(fn);
 	if (i < 0)
 		ntfs_log_error("add_attr_file_name failed: %s\n", strerror(-i));
 	return i;
@@ -2245,14 +2245,14 @@ static int add_attr_vol_name(MFT_RECORD *m, const char *vol_name,
 		if (uname_len < 0)
 			return -errno;
 		if (uname_len > 128) {
-			free(uname);
+			ntfs_free(uname);
 			return -ENAMETOOLONG;
 		}
 	}
 	i = insert_resident_attr_in_mft_record(m, AT_VOLUME_NAME, NULL, 0,
 			CASE_SENSITIVE, const_cpu_to_le16(0),
 			0, (u8*)uname, uname_len*sizeof(ntfschar));
-	free(uname);
+	ntfs_free(uname);
 	if (i < 0)
 		ntfs_log_error("add_attr_vol_name failed: %s\n", strerror(-i));
 	return i;
@@ -2304,7 +2304,7 @@ static int add_attr_index_root(MFT_RECORD *m, const char *name,
 				? AT_FILE_NAME : const_cpu_to_le32(0);
 	if (indexed_attr_type == AT_FILE_NAME &&
 			collation_rule != COLLATION_FILE_NAME) {
-		free(r);
+		ntfs_free(r);
 		ntfs_log_error("add_attr_index_root: indexed attribute is $FILE_NAME "
 			"but collation rule is not COLLATION_FILE_NAME.\n");
 		return -EINVAL;
@@ -2315,7 +2315,7 @@ static int add_attr_index_root(MFT_RECORD *m, const char *name,
 		if (index_block_size % g_vol->cluster_size) {
 			ntfs_log_error("add_attr_index_root: index block size is not "
 					"a multiple of the cluster size.\n");
-			free(r);
+			ntfs_free(r);
 			return -EINVAL;
 		}
 		r->clusters_per_index_block = index_block_size /
@@ -2324,13 +2324,13 @@ static int add_attr_index_root(MFT_RECORD *m, const char *name,
 		if (index_block_size & (index_block_size - 1)) {
 			ntfs_log_error("add_attr_index_root: index block size is not "
 					"a power of 2.\n");
-			free(r);
+			ntfs_free(r);
 			return -EINVAL;
 		}
 		if (index_block_size < (u32)opts.sector_size) {
 			 ntfs_log_error("add_attr_index_root: index block size "
 					 "is smaller than the sector size.\n");
-			 free(r);
+			 ntfs_free(r);
 			 return -EINVAL;
 		}
 		r->clusters_per_index_block = index_block_size
@@ -2358,7 +2358,7 @@ static int add_attr_index_root(MFT_RECORD *m, const char *name,
 	err = insert_resident_attr_in_mft_record(m, AT_INDEX_ROOT, name,
 				name_len, ic, const_cpu_to_le16(0), 0,
 				(u8*)r, val_len);
-	free(r);
+	ntfs_free(r);
 	if (err < 0)
 		ntfs_log_error("add_attr_index_root failed: %s\n", strerror(-err));
 	return err;
@@ -2586,7 +2586,7 @@ static int upgrade_to_large_index(MFT_RECORD *m, const char *name,
 	return 0;
 err_out:
 	ntfs_attr_put_search_ctx(ctx);
-	free(ia_val);
+	ntfs_free(ia_val);
 	return err;
 }
 
@@ -2867,7 +2867,7 @@ static int initialize_secure(char *sds, u32 sds_size, MFT_RECORD *m)
 		return -errno;
 	idx_entry_sii = ntfs_calloc(sizeof(INDEX_ENTRY));
 	if (!idx_entry_sii) {
-		free(idx_entry_sdh);
+		ntfs_free(idx_entry_sdh);
 		return -errno;
 	}
 	err = 0;
@@ -2917,8 +2917,8 @@ static int initialize_secure(char *sds, u32 sds_size, MFT_RECORD *m)
 		sds_header = (SECURITY_DESCRIPTOR_HEADER*)((u8*)sds_header +
 				((le32_to_cpu(sds_header->length) + 15) & ~15));
 	}
-	free(idx_entry_sdh);
-	free(idx_entry_sii);
+	ntfs_free(idx_entry_sdh);
+	ntfs_free(idx_entry_sii);
 	return err;
 }
 
@@ -2959,7 +2959,7 @@ static int initialize_quota(MFT_RECORD *m)
 	idx_entry_q1_data->exceeded_time = const_cpu_to_sle64(0);
 	err = insert_index_entry_in_res_dir_index(idx_entry_q1, q1_size, m,
 			NTFS_INDEX_Q, 2, AT_UNUSED);
-	free(idx_entry_q1);
+	ntfs_free(idx_entry_q1);
 	if (err)
 		return err;
 	/* q index entry num 2 */
@@ -2995,7 +2995,7 @@ static int initialize_quota(MFT_RECORD *m)
 			const_cpu_to_le32(DOMAIN_ALIAS_RID_ADMINS);
 	err = insert_index_entry_in_res_dir_index(idx_entry_q2, q2_size, m,
 			NTFS_INDEX_Q, 2, AT_UNUSED);
-	free(idx_entry_q2);
+	ntfs_free(idx_entry_q2);
 	if (err)
 		return err;
 	o_size = 0x28;
@@ -3025,7 +3025,7 @@ static int initialize_quota(MFT_RECORD *m)
 	idx_entry_o_data->unknown = const_cpu_to_le32(32);
 	err = insert_index_entry_in_res_dir_index(idx_entry_o, o_size, m,
 			NTFS_INDEX_O, 2, AT_UNUSED);
-	free(idx_entry_o);
+	ntfs_free(idx_entry_o);
 
 	return err;
 }
@@ -3074,7 +3074,7 @@ static int insert_file_link_in_dir_index(INDEX_BLOCK *idx, leMFT_REF file_ref,
 						"Unicode characters.\n");
 			ntfs_log_debug("file_name_attr1->file_name = %s\n",
 					__buf);
-			free(__buf);
+			ntfs_free(__buf);
 		}
 		ntfs_log_debug("file_name_attr2->file_name_length = %i\n",
 				ie->key.file_name.file_name_length);
@@ -3088,7 +3088,7 @@ static int insert_file_link_in_dir_index(INDEX_BLOCK *idx, leMFT_REF file_ref,
 						"Unicode characters.\n");
 			ntfs_log_debug("file_name_attr2->file_name = %s\n",
 					__buf);
-			free(__buf);
+			ntfs_free(__buf);
 		}
 #endif
 #endif
@@ -3211,11 +3211,11 @@ static int create_hardlink_res(MFT_RECORD *m_parent, const leMFT_REF ref_parent,
 	fn->file_attributes = flags;
 	/* These are in a union so can't have both. */
 	if (packed_ea_size && reparse_point_tag) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (packed_ea_size) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (packed_ea_size) {
@@ -3228,11 +3228,11 @@ static int create_hardlink_res(MFT_RECORD *m_parent, const leMFT_REF ref_parent,
 	uname = fn->file_name;
 	i = ntfs_mbstoucs_libntfscompat(file_name, &uname, i);
 	if (i < 1) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (i > 0xff) {
-		free(fn);
+		ntfs_free(fn);
 		return -ENAMETOOLONG;
 	}
 	/* No terminating null in file names. */
@@ -3242,7 +3242,7 @@ static int create_hardlink_res(MFT_RECORD *m_parent, const leMFT_REF ref_parent,
 	i = le16_to_cpu(m_file->link_count);
 	if (i == 0xffff) {
 		ntfs_log_error("Too many hardlinks present already.\n");
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	m_file->link_count = cpu_to_le16(i + 1);
@@ -3253,7 +3253,7 @@ static int create_hardlink_res(MFT_RECORD *m_parent, const leMFT_REF ref_parent,
 	if (i < 0) {
 		ntfs_log_error("create_hardlink failed adding file name "
 				"attribute: %s\n", strerror(-i));
-		free(fn);
+		ntfs_free(fn);
 		/* Undo link count increment. */
 		m_file->link_count = cpu_to_le16(
 				le16_to_cpu(m_file->link_count) - 1);
@@ -3274,15 +3274,15 @@ static int create_hardlink_res(MFT_RECORD *m_parent, const leMFT_REF ref_parent,
 		ntfs_log_error("create_hardlink failed inserting index entry: "
 				"%s\n", strerror(-i));
 		/* FIXME: Remove the file name attribute from @m_file. */
-		free(idx_entry_new);
-		free(fn);
+		ntfs_free(idx_entry_new);
+		ntfs_free(fn);
 		/* Undo link count increment. */
 		m_file->link_count = cpu_to_le16(
 				le16_to_cpu(m_file->link_count) - 1);
 		return i;
 	}
-	free(idx_entry_new);
-	free(fn);
+	ntfs_free(idx_entry_new);
+	ntfs_free(fn);
 	return 0;
 }
 
@@ -3338,7 +3338,7 @@ static int create_hardlink(INDEX_BLOCK *idx, const leMFT_REF ref_parent,
 	fn->file_attributes = flags;
 	/* These are in a union so can't have both. */
 	if (packed_ea_size && reparse_point_tag) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (packed_ea_size) {
@@ -3351,11 +3351,11 @@ static int create_hardlink(INDEX_BLOCK *idx, const leMFT_REF ref_parent,
 	uname = fn->file_name;
 	i = ntfs_mbstoucs_libntfscompat(file_name, &uname, i);
 	if (i < 1) {
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	if (i > 0xff) {
-		free(fn);
+		ntfs_free(fn);
 		return -ENAMETOOLONG;
 	}
 	/* No terminating null in file names. */
@@ -3365,7 +3365,7 @@ static int create_hardlink(INDEX_BLOCK *idx, const leMFT_REF ref_parent,
 	i = le16_to_cpu(m_file->link_count);
 	if (i == 0xffff) {
 		ntfs_log_error("Too many hardlinks present already.\n");
-		free(fn);
+		ntfs_free(fn);
 		return -EINVAL;
 	}
 	m_file->link_count = cpu_to_le16(i + 1);
@@ -3376,7 +3376,7 @@ static int create_hardlink(INDEX_BLOCK *idx, const leMFT_REF ref_parent,
 	if (i < 0) {
 		ntfs_log_error("create_hardlink failed adding file name attribute: "
 				"%s\n", strerror(-i));
-		free(fn);
+		ntfs_free(fn);
 		/* Undo link count increment. */
 		m_file->link_count = cpu_to_le16(
 				le16_to_cpu(m_file->link_count) - 1);
@@ -3388,13 +3388,13 @@ static int create_hardlink(INDEX_BLOCK *idx, const leMFT_REF ref_parent,
 		ntfs_log_error("create_hardlink failed inserting index entry: %s\n",
 				strerror(-i));
 		/* FIXME: Remove the file name attribute from @m_file. */
-		free(fn);
+		ntfs_free(fn);
 		/* Undo link count increment. */
 		m_file->link_count = cpu_to_le16(
 				le16_to_cpu(m_file->link_count) - 1);
 		return i;
 	}
-	free(fn);
+	ntfs_free(fn);
 	return 0;
 }
 
@@ -3436,7 +3436,7 @@ static int index_obj_id_insert(MFT_RECORD *m, const GUID *guid,
 	oi->mft_reference = ref;
 	err = insert_index_entry_in_res_dir_index(idx_entry_new, idx_size, m,
 			NTFS_INDEX_O, 2, AT_UNUSED);
-	free(idx_entry_new);
+	ntfs_free(idx_entry_new);
 	if (err < 0) {
 		ntfs_log_error("index_obj_id_insert failed inserting index "
 				"entry: %s\n", strerror(-err));
@@ -3459,30 +3459,30 @@ static void mkntfs_cleanup(void)
 				ntfs_log_perror("Warning: Could not close %s", g_vol->dev->d_name);
 			ntfs_device_free(g_vol->dev);
 		}
-		free(g_vol->vol_name);
-		free(g_vol->attrdef);
-		free(g_vol->upcase);
-		free(g_vol);
+		ntfs_free(g_vol->vol_name);
+		ntfs_free(g_vol->attrdef);
+		ntfs_free(g_vol->upcase);
+		ntfs_free(g_vol);
 		g_vol = NULL;
 	}
 
 	/* Free any memory we've used */
-	free(g_bad_blocks);	g_bad_blocks	= NULL;
-	free(g_buf);		g_buf		= NULL;
-	free(g_index_block);	g_index_block	= NULL;
-	free(g_dynamic_buf);	g_dynamic_buf	= NULL;
-	free(g_mft_bitmap);	g_mft_bitmap	= NULL;
-	free(g_rl_bad);		g_rl_bad	= NULL;
-	free(g_rl_boot);	g_rl_boot	= NULL;
-	free(g_rl_logfile);	g_rl_logfile	= NULL;
-	free(g_rl_mft);		g_rl_mft	= NULL;
-	free(g_rl_mft_bmp);	g_rl_mft_bmp	= NULL;
-	free(g_rl_mftmirr);	g_rl_mftmirr	= NULL;
+	ntfs_free(g_bad_blocks);        g_bad_blocks    = NULL;
+	ntfs_free(g_buf);               g_buf           = NULL;
+	ntfs_free(g_index_block);       g_index_block   = NULL;
+	ntfs_free(g_dynamic_buf);       g_dynamic_buf   = NULL;
+	ntfs_free(g_mft_bitmap);        g_mft_bitmap    = NULL;
+	ntfs_free(g_rl_bad);            g_rl_bad        = NULL;
+	ntfs_free(g_rl_boot);           g_rl_boot       = NULL;
+	ntfs_free(g_rl_logfile);        g_rl_logfile    = NULL;
+	ntfs_free(g_rl_mft);            g_rl_mft        = NULL;
+	ntfs_free(g_rl_mft_bmp);        g_rl_mft_bmp    = NULL;
+	ntfs_free(g_rl_mftmirr);        g_rl_mftmirr    = NULL;
 
 	p = g_allocation;
 	while (p) {
 		q = p->next;
-		free(p);
+		ntfs_free(p);
 		p = q;
 	}
 }
@@ -4296,7 +4296,7 @@ static BOOL mkntfs_sync_index_record(INDEX_ALLOCATION* idx, MFT_RECORD* m,
 	}
 	if (sle64_to_cpu(a->initialized_size) < i) {
 		ntfs_attr_put_search_ctx(ctx);
-		free(rl_index);
+		ntfs_free(rl_index);
 		ntfs_log_error("BUG: $INDEX_ALLOCATION attribute too short.\n");
 		return FALSE;
 	}
@@ -4305,14 +4305,14 @@ static BOOL mkntfs_sync_index_record(INDEX_ALLOCATION* idx, MFT_RECORD* m,
 			le32_to_cpu(idx->index.allocated_size);
 	err = ntfs_mst_pre_write_fixup((NTFS_RECORD*)idx, i);
 	if (err) {
-		free(rl_index);
+		ntfs_free(rl_index);
 		ntfs_log_error("ntfs_mst_pre_write_fixup() failed while "
 			"syncing index block.\n");
 		return FALSE;
 	}
 	lw = ntfs_rlwrite(g_vol->dev, rl_index, (u8*)idx, i, NULL,
 				WRITE_STANDARD);
-	free(rl_index);
+	ntfs_free(rl_index);
 	if (lw != i) {
 		ntfs_log_error("Error writing $INDEX_ALLOCATION.\n");
 		return FALSE;
@@ -4712,7 +4712,7 @@ static BOOL mkntfs_create_root_structures(void)
 			ntfs_log_error("BUG: calculated clusters_per_mft_record"
 					" is wrong (= 0x%x)\n",
 					bs->clusters_per_mft_record);
-			free(bs);
+			ntfs_free(bs);
 			return FALSE;
 		}
 	}
@@ -4730,7 +4730,7 @@ static BOOL mkntfs_create_root_structures(void)
 					"clusters_per_index_record is wrong "
 					"(= 0x%x)\n",
 					bs->clusters_per_index_record);
-			free(bs);
+			ntfs_free(bs);
 			return FALSE;
 		}
 	}
@@ -4747,7 +4747,7 @@ static BOOL mkntfs_create_root_structures(void)
 	bs->checksum = const_cpu_to_le32(0);
 	/* Make sure the bootsector is ok. */
 	if (!ntfs_boot_sector_is_ntfs(bs)) {
-		free(bs);
+		ntfs_free(bs);
 		ntfs_log_error("FATAL: Generated boot sector is invalid!\n");
 		return FALSE;
 	}
@@ -4765,7 +4765,7 @@ static BOOL mkntfs_create_root_structures(void)
 		err = add_attr_sd(m, sd, i);
 	}
 	if (err < 0) {
-		free(bs);
+		ntfs_free(bs);
 		ntfs_log_error("Couldn't create $Boot: %s\n", strerror(-err));
 		return FALSE;
 	}
@@ -4777,7 +4777,7 @@ static BOOL mkntfs_create_root_structures(void)
 		 */
 		volume_flags |= VOLUME_IS_DIRTY;
 	}
-	free(bs);
+	ntfs_free(bs);
 	/*
 	 * We cheat a little here and if the user has requested all times to be
 	 * set to zero then we set the GUID to zero as well.  This options is
@@ -4854,7 +4854,7 @@ static BOOL mkntfs_create_root_structures(void)
 			g_vol->indx_record_size);
 	if (!err)
 		err = initialize_secure(buf_sds, buf_sds_first_size, m);
-	free(buf_sds);
+	ntfs_free(buf_sds);
 	if (err < 0) {
 		ntfs_log_error("Couldn't create $Secure: %s\n",
 			strerror(-err));
@@ -5143,7 +5143,7 @@ static int mkntfs_redirect(struct mkntfs_options *opts2)
 		lw = ntfs_rlwrite(g_vol->dev, rl, (const u8*)NULL,
 			 g_lcn_bitmap_byte_size, NULL, WRITE_BITMAP);
 		err = errno;
-		free(rl);
+		ntfs_free(rl);
 		if (lw != g_lcn_bitmap_byte_size) {
 			ntfs_log_error("ntfs_rlwrite: %s\n", lw == -1 ?
 				       strerror(err) : "unknown error");

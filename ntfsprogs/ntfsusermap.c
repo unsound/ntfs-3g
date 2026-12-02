@@ -344,7 +344,7 @@ static char *decodesid(const unsigned char *sid)
 	unsigned long long auth;
 	unsigned long subauth;
 
-	str = (char *)malloc(MAXSIDSZ);
+	str = (char *)ntfs_malloc(MAXSIDSZ);
 	if (str) {
 		strcpy(str, "S");
 							/* revision */
@@ -419,7 +419,7 @@ static int askmapping(const char *accname, const char *filename,
 					if (*p == '/')
 						*p = '\\';
 				printf("   in directory \"%s\"\n",wdir);
-				free(wdir);
+				ntfs_free(wdir);
 			}
 #else
 			printf("   in directory \"%s\"\n",dir);
@@ -455,7 +455,7 @@ static int askmapping(const char *accname, const char *filename,
 	if (!mapping) {
 		mapping =
 		    (struct USERMAPPING *)
-		    malloc(sizeof(struct USERMAPPING));
+		    ntfs_malloc(sizeof(struct USERMAPPING));
 		if (!mapping) {
 			return -1;
 		}
@@ -469,7 +469,7 @@ static int askmapping(const char *accname, const char *filename,
 	}
 	if (mapping) {
 		if (p && p[0]) {
-			idstr = (char *)malloc(strlen(p) + 1);
+			idstr = (char *)ntfs_malloc(strlen(p) + 1);
 			if (idstr) {
 				strcpy(idstr, p);
 				if (type) {
@@ -484,14 +484,14 @@ static int askmapping(const char *accname, const char *filename,
 		}
 		mapping->sidstr = sidstr;
 		if (accname) {
-			login = (char*)malloc(strlen(accname) + 1);
+			login = (char*)ntfs_malloc(strlen(accname) + 1);
 			if (login)
 				strcpy(login,accname);
 			mapping->login = login;
 		} else
 			mapping->login = (char*)NULL;
 		sidsz = 8 + sid[1]*4;
-		p = (char*)malloc(sidsz);
+		p = (char*)ntfs_malloc(sidsz);
 		if (p) {
 			memcpy(p, sid, sidsz);
 		}
@@ -516,7 +516,7 @@ static int domapping(const char *accname, const char *filename,
 		    && (mapping->defined
 			 || !accname
 			 || !strcmp(mapping->login, accname)))
-			free(sidstr);	/* decision already known */
+			ntfs_free(sidstr);	/* decision already known */
 		else {
 			return askmapping(accname, filename, dir, sid, type,
 					mapping, sidstr);
@@ -555,7 +555,7 @@ static int account(const char *accname, const char *dir,
 	u32 attrsz;
 	char *fullname;
 
-	fullname = (char *)malloc(strlen(dir) + strlen(name) + 2);
+	fullname = (char *)ntfs_malloc(strlen(dir) + strlen(name) + 2);
 	if (fullname) {
 		strcpy(fullname, dir);
 		strcat(fullname, "/");
@@ -590,7 +590,7 @@ static int account(const char *accname, const char *dir,
 				printf("   No discretionary access control"
 					" list for %s !\n", dir);
 		}
-		free(fullname);
+		ntfs_free(fullname);
 	}
 
 	return 0;
@@ -615,7 +615,7 @@ static int callback(void *ctx, const ntfschar *ntfsname,
 	char *name;
 
 	context = (struct CALLBACK*)ctx;
-	fullname = (char *)malloc(strlen(context->dir)
+	fullname = (char *)ntfs_malloc(strlen(context->dir)
 			 + utf8_size((const char*)ntfsname, length) + 2);
 	if (fullname) {
 			/* No "\\" when interfacing libntfs-3g */
@@ -649,7 +649,7 @@ static int callback(void *ctx, const ntfschar *ntfsname,
 					 * or "Users"
 					 */
 			case STATE_HOMES :
-				accname = (char*)malloc(strlen(name) + 1);
+				accname = (char*)ntfs_malloc(strlen(name) + 1);
 				if (accname) {
 					strcpy(accname, name);
 					if (context->levels > 0)
@@ -676,7 +676,7 @@ static int callback(void *ctx, const ntfschar *ntfsname,
 				break;
 			}
 		}
-		free(fullname);
+		ntfs_free(fullname);
 	}
 /* check expected return value */
 	return (0);
@@ -737,9 +737,9 @@ static void loginname(boolean silent)
 	int r;
 
 	ok = FALSE;
-	winname = (char*)malloc(MAXNAMESZ);
-	domain = (char*)malloc(MAXNAMESZ);
-	sid = (char*)malloc(MAXSIDSZ);
+	winname = (char*)ntfs_malloc(MAXNAMESZ);
+	domain = (char*)ntfs_malloc(MAXNAMESZ);
+	sid = (char*)ntfs_malloc(MAXSIDSZ);
 
 	namesz = MAXNAMESZ;
 	domainsz = MAXNAMESZ;
@@ -821,7 +821,7 @@ static boolean outputmap(const char *volume, const char *dir)
 #endif
 
 	done = DENIED;
-	fullname = (char *)malloc(strlen(MAPFILE) + 1
+	fullname = (char *)ntfs_malloc(strlen(MAPFILE) + 1
 				+ strlen(volume) + 1
 				+ (dir ? strlen(dir) + 1 : 0));
 	if (fullname) {
@@ -846,7 +846,7 @@ static boolean outputmap(const char *volume, const char *dir)
 		printf("\n");
 #endif
 
-		backup = (char*)malloc(strlen(fullname) + 5);
+		backup = (char*)ntfs_malloc(strlen(fullname) + 5);
 		if (backup) {
 			strcpy(backup,fullname);
 			strcat(backup,".bak");
@@ -857,7 +857,7 @@ static boolean outputmap(const char *volume, const char *dir)
 				printf("* Old mapping file moved to %s\n",
 					backup);
 			}
-			free(backup);
+			ntfs_free(backup);
 		}
 
 		printf("* Creating file %s\n", fullname);
@@ -929,7 +929,7 @@ static boolean outputmap(const char *volume, const char *dir)
 			fullname ? fullname : "");
 
 	if (fullname) {
-		free(fullname);
+		ntfs_free(fullname);
 	}
 
 	return (done);
@@ -983,9 +983,9 @@ static boolean sanitize(void)
 		if (p && p[0] && (p[strlen(p) - 1] == '\n'))
 			p[strlen(p) - 1] = '\0';
 		if (p && p[0]) {
-			firstowner = (struct USERMAPPING*)malloc(
+			firstowner = (struct USERMAPPING*)ntfs_malloc(
 						sizeof(struct USERMAPPING));
-			owner = (char*)malloc(strlen(p) + 1);
+			owner = (char*)ntfs_malloc(strlen(p) + 1);
 			if (firstowner && owner) {
 				strcpy(owner, p);
 				firstowner->next = firstmapping;
@@ -1030,7 +1030,7 @@ static boolean sanitize(void)
 					genericgroup->defined = AGREED;
 				} else {
 					group = (struct USERMAPPING*)
-						malloc(sizeof(
+						ntfs_malloc(sizeof(
 							struct USERMAPPING));
 					sidstr = decodesid(
 						makegroupsid(firstowner->sid));

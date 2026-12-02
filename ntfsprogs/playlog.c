@@ -149,7 +149,7 @@ static struct STORE *getclusterentry(LCN lcn, BOOL create)
 			current = &(*current)->lower;
 	}
 	if (create && !*current) {
-		newone = (struct STORE*)malloc(sizeof(struct STORE)
+		newone = (struct STORE*)ntfs_malloc(sizeof(struct STORE)
 						+ clustersz);
 		if (newone) {
 			newone->upper = (struct STORE*)NULL;
@@ -176,7 +176,7 @@ void freeclusterentry(struct STORE *entry)
 			freeclusterentry(entry->upper);
 		if (entry->lower)
 			freeclusterentry(entry->lower);
-		free(entry);
+		ntfs_free(entry);
 	}
 }
 
@@ -436,7 +436,7 @@ static char *read_raw(ntfs_volume *vol, const LOG_RECORD *logr)
 		printf("** Error : no lcn to read from\n");
 		buffer = (char*)NULL;
 	} else 
-		buffer = (char*)malloc(clustersz*count);
+		buffer = (char*)ntfs_malloc(clustersz * count);
 // TODO error messages
 	if (buffer) {
 		fail = FALSE;
@@ -475,7 +475,7 @@ static char *read_raw(ntfs_volume *vol, const LOG_RECORD *logr)
 		if (fail) {
 			printf("** Could not read cluster 0x%llx\n",
 					(long long)lcn);
-			free(buffer);
+			ntfs_free(buffer);
 			buffer = (char*)NULL;
 		}
 	}
@@ -602,13 +602,13 @@ static char *read_protected(ntfs_volume *vol, const LOG_RECORD *logr,
 		 */
 	if (buffer && (size < clustersz)) {
 		full = buffer;
-		buffer = (char*)malloc(size);
+		buffer = (char*)ntfs_malloc(size);
 		if (buffer) {
 			pos = le16_to_cpu(logr->cluster_index)
 					<< NTFS_BLOCK_SIZE_BITS;
 			memcpy(buffer, full + pos, size);
 		}
-		free(full);
+		ntfs_free(full);
 	}
 	if (buffer && (ntfs_mst_post_read_fixup_warn(
 				(NTFS_RECORD*)buffer, size, FALSE) < 0)) {
@@ -619,7 +619,7 @@ static char *read_protected(ntfs_volume *vol, const LOG_RECORD *logr,
 					(long long)lcn,
 					(int)le16_to_cpu(logr->cluster_index));
 		}
-		free(buffer);
+		ntfs_free(buffer);
 		buffer = (char*)NULL;
 	}
 	return (buffer);
@@ -710,7 +710,7 @@ static int write_protected(ntfs_volume *vol, const LOG_RECORD *logr,
 					if (!err && mftmirr && !optn)
 						err = write_mirr(vol, logr,
 								full);
-					free(full);
+					ntfs_free(full);
 				} else
 					err = 1;
 			} else {
@@ -820,7 +820,7 @@ static int adjust_high_vcn(ntfs_volume *vol, ATTR_RECORD *attr)
 			xrl++;
 		high_vcn = xrl->vcn - 1;
 		attr->highest_vcn = cpu_to_sle64(high_vcn);
-		free(rl);
+		ntfs_free(rl);
 		err = 0;
 	} else {
 		printf("** Failed to decompress the runlist\n");
@@ -4380,7 +4380,7 @@ printf("** %s (action %d) not acting on MFT\n",actionname(rop),(int)action->num)
 			if (!warn) {
 				/* Old record not needed */
 				if (!buffer)
-					buffer = (char*)calloc(1, mftrecsz);
+					buffer = (char*)ntfs_calloc(mftrecsz);
 				if (buffer)
 					executed = FALSE;
 				else
@@ -4422,7 +4422,7 @@ printf("** %s (action %d) not acting on INDX\n",actionname(rop),(int)action->num
 			if (!warn) {
 				/* Old record not needed */
 				if (!buffer)
-					buffer = (char*)calloc(1, xsize);
+					buffer = (char*)ntfs_calloc(xsize);
 				if (buffer)
 					executed = FALSE;
 				else
@@ -4464,7 +4464,7 @@ printf("** %s (action %d) not acting on INDX\n",actionname(rop),(int)action->num
 				actionname(uop));
 	}
 	if (buffer)
-		free(buffer);
+		ntfs_free(buffer);
 	return (err);
 }
 
@@ -4818,7 +4818,7 @@ printf("index lsn 0x%llx is %s than action %d lsn 0x%llx\n",
 				err = 1;
 				if (uop == AddIndexEntryAllocation) {
 					executed = TRUE;
-					buffer = (char*)calloc(1, xsize);
+					buffer = (char*)ntfs_calloc(xsize);
 					if (buffer)
 						err = create_indx(vol,
 							action, buffer);
@@ -4849,7 +4849,7 @@ printf("index lsn 0x%llx is %s than action %d lsn 0x%llx\n",
 		undocount++;
 	}
 	if (buffer)
-		free(buffer);
+		ntfs_free(buffer);
 
 	return (err);
 }

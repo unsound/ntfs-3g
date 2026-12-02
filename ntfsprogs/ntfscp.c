@@ -404,7 +404,7 @@ static int run_alloc(struct ALLOC_CONTEXT *alctx, s32 count)
 			if (alctx->rl) {
 				memcpy(prl, alctx->rl, alctx->rl_allocated
 						*sizeof(runlist_element));
-				free(alctx->rl);
+				ntfs_free(alctx->rl);
 			}
 			alctx->rl = prl;
 			alctx->rl_allocated += 4096;
@@ -658,7 +658,7 @@ static int assign_runlist(struct ALLOC_CONTEXT *alctx)
 	err = 0;
 	na = alctx->na;
 	if (na->rl)
-		free(na->rl);
+		ntfs_free(na->rl);
 	na->rl = alctx->rl;
 			/* Allocate the clusters */
 	for (k=0; ((k + 1) < alctx->rl_count) && !err; k++) {
@@ -787,11 +787,11 @@ static int preallocate(ntfs_attr *na, s64 new_size)
 				if (assign_runlist(alctx))
 					err = -1;
 			} else
-				free(alctx->rl);
-			free(alctx->buf);
+				ntfs_free(alctx->rl);
+			ntfs_free(alctx->buf);
 		} else
 			err = -1;
-		free(alctx);
+		ntfs_free(alctx);
 	} else
 		err = -1;
 	return (err);
@@ -821,7 +821,7 @@ static ntfs_inode *ntfs_new_file(ntfs_inode *dir_ni,
 		return NULL;
 	}
 	ni = ntfs_create(dir_ni, const_cpu_to_le32(0), ufilename, ufilename_len, S_IFREG);
-	free(ufilename);
+	ntfs_free(ufilename);
 	return ni;
 }
 
@@ -968,7 +968,7 @@ int main(int argc, char *argv[])
 				ntfs_log_error("The file '%s' already exists "
 						"and is not a directory. "
 						"Aborting.\n", parent_dirname);
-				free(parent_dirname);
+				ntfs_free(parent_dirname);
 				ntfs_inode_close(dir_ni);
 				goto close_src;
 			}
@@ -980,17 +980,17 @@ int main(int argc, char *argv[])
 				ntfs_log_perror("Failed to create '%s' under "
 						"'%s'", filename,
 						parent_dirname);
-				free(parent_dirname);
+				ntfs_free(parent_dirname);
 				goto close_src;
 			}
 			out = ni;
 		} else {
 			ntfs_log_perror("ERROR: Couldn't open '%s'",
 					parent_dirname);
-			free(parent_dirname);
+			ntfs_free(parent_dirname);
 			goto close_src;
 		}
-		free(parent_dirname);
+		ntfs_free(parent_dirname);
 	}
 	/* The destination is a directory. */
 	if ((out->mrec->flags & MFT_RECORD_IS_DIRECTORY) && !opts.inode) {
@@ -1007,7 +1007,7 @@ int main(int argc, char *argv[])
 		filename_len = strlen(filename);
 		dest_dirname_len = strlen(opts.dest_file);
 		overwrite_filename_len = filename_len+dest_dirname_len + 2;
-		overwrite_filename = malloc(overwrite_filename_len);
+		overwrite_filename = ntfs_malloc(overwrite_filename_len);
 		if (!overwrite_filename) {
 			ntfs_log_perror("ERROR: Failed to allocate %zu bytes"
 					"of memory for the overwrite filename",
@@ -1041,12 +1041,12 @@ int main(int argc, char *argv[])
 				ntfs_log_perror("ERROR: Failed to create the "
 						"destination file under '%s'",
 						opts.dest_file);
-				free(overwrite_filename);
+				ntfs_free(overwrite_filename);
 				goto close_src;
 			}
 			out = ni;
 		}
-		free(overwrite_filename);
+		ntfs_free(overwrite_filename);
 	}
 
 	attr_name = ntfs_str2ucs(opts.attr_name, &attr_name_len);
@@ -1117,7 +1117,7 @@ int main(int argc, char *argv[])
 		}
 	}
 
-	buf = malloc(NTFS_BUF_SIZE);
+	buf = ntfs_malloc(NTFS_BUF_SIZE);
 	if (!buf) {
 		ntfs_log_perror("ERROR: malloc failed");
 		goto close_attr;
@@ -1148,7 +1148,7 @@ int main(int argc, char *argv[])
 		ntfs_log_perror("ERROR: ntfs_attr_pclose failed");
 	ntfs_log_verbose("Syncing.\n");
 	result = 0;
-	free(buf);
+	ntfs_free(buf);
 close_attr:
 	ntfs_attr_close(na);
 	if (opts.timestamp) {

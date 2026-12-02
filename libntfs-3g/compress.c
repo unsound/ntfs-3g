@@ -443,7 +443,7 @@ static unsigned int ntfs_compress_block(const char *inbuf, const int bufsize,
 
 	/* Free the compression context and return the total number of bytes
 	 * written to 'outbuf'.  */
-	free(pctx);
+	ntfs_free(pctx);
 	return (xout);
 }
 
@@ -851,7 +851,7 @@ s64 ntfs_compressed_attr_pread(ntfs_attr *na, s64 pos, s64 count, void *b)
 	/* Need a temporary buffer for each uncompressed block. */
 	dest = (u8*)ntfs_malloc(cb_size);
 	if (!dest) {
-		free(cb);
+		ntfs_free(cb);
 		return -1;
 	}
 	/*
@@ -880,8 +880,8 @@ do_next_cb:
 	/* Check whether the compression block is sparse. */
 	rl = ntfs_attr_find_vcn(na, vcn);
 	if (!rl || rl->lcn < LCN_HOLE) {
-		free(cb);
-		free(dest);
+		ntfs_free(cb);
+		ntfs_free(dest);
 		if (total)
 			return total;
 		/* FIXME: Do we want EIO or the error code? (AIA) */
@@ -935,8 +935,8 @@ do_next_cb:
 				na->initialized_size = tinitialized_size;
 				na->ni->flags |= compression;
 				na->data_flags = data_flags;
-				free(cb);
-				free(dest);
+				ntfs_free(cb);
+				ntfs_free(dest);
 				if (total)
 					return total;
 				errno = err;
@@ -995,8 +995,8 @@ do_next_cb:
 				na->initialized_size = tinitialized_size;
 				na->ni->flags |= compression;
 				na->data_flags = data_flags;
-				free(cb);
-				free(dest);
+				ntfs_free(cb);
+				ntfs_free(dest);
 				if (total)
 					return total;
 				errno = err;
@@ -1018,8 +1018,8 @@ do_next_cb:
 		decompsz = ((ofs + to_read - 1) | (NTFS_SB_SIZE - 1)) + 1;
 		if (ntfs_decompress(dest, decompsz, cb, cb_size) < 0) {
 			err = errno;
-			free(cb);
-			free(dest);
+			ntfs_free(cb);
+			ntfs_free(dest);
 			if (total)
 				return total;
 			errno = err;
@@ -1035,8 +1035,8 @@ do_next_cb:
 	if (nr_cbs)
 		goto do_next_cb;
 	/* We no longer need the buffers. */
-	free(cb);
-	free(dest);
+	ntfs_free(cb);
+	ntfs_free(dest);
 	/* Return number of bytes read. */
 	return total + total2;
 }
@@ -1223,7 +1223,7 @@ static s32 ntfs_comp_set(ntfs_attr *na, runlist_element *rl,
 		} else
 			if (!fail)
 				written = 0;
-		free(outbuf);
+		ntfs_free(outbuf);
 	}
 	return (written);
 }
@@ -1680,7 +1680,7 @@ static int ntfs_read_append(ntfs_attr *na, const runlist_element *rl,
 				memcpy(&outbuf[pos],b,to_write);
 				fail = 0;
 			}
-			free(compbuf);
+			ntfs_free(compbuf);
 		}
 	}
 	return (fail);
@@ -1871,7 +1871,7 @@ s64 ntfs_compressed_pwrite(ntfs_attr *na, runlist_element *wrl, s64 wpos,
 					done = TRUE;
 				}
 			}
-			free(outbuf);
+			ntfs_free(outbuf);
 		}
 	} else {
 		if (compress && !fail) {
@@ -1907,7 +1907,7 @@ s64 ntfs_compressed_pwrite(ntfs_attr *na, runlist_element *wrl, s64 wpos,
 						written = to_write;
 					}
 				}
-				free(inbuf);
+				ntfs_free(inbuf);
 			}
 		}
 		if (!done) {
@@ -2029,7 +2029,7 @@ int ntfs_compressed_close(ntfs_attr *na, runlist_element *wrl, s64 offs,
 				}
 			} else
 				done = TRUE;
-			free(inbuf);
+			ntfs_free(inbuf);
 		}
 	}
 	if (done && !valid_compressed_run(na,wrl,TRUE,"end compressed close"))

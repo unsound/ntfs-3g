@@ -146,7 +146,7 @@ int ntfs_strappend(char **dest, const char *append)
 {
 	char *p;
 	size_t size_append, size_dest = 0;
-	
+
 	if (!dest)
 		return -1;
 	if (!append)
@@ -155,22 +155,22 @@ int ntfs_strappend(char **dest, const char *append)
 	size_append = strlen(append);
 	if (*dest)
 		size_dest = strlen(*dest);
-	
+
 	if (strappend_is_large(size_dest) || strappend_is_large(size_append)) {
 		errno = EOVERFLOW;
 		ntfs_log_perror("%s: Too large input buffer", EXEC_NAME);
 		return -1;
 	}
-	
-	p = (char*)realloc(*dest, size_dest + size_append + 1);
+
+	p = (char*)ntfs_realloc(*dest, size_dest + size_append + 1);
     	if (!p) {
 		ntfs_log_perror("%s: Memory realloction failed", EXEC_NAME);
 		return -1;
 	}
-	
+
 	*dest = p;
 	strcpy(*dest + size_dest, append);
-	
+
 	return 0;
 }
 
@@ -199,7 +199,7 @@ int ntfs_strappend_escaped(char **dest, const char *append)
 		if (escaped_length != append_length) {
 			ptr = append;
 
-			escaped_string = malloc(escaped_length + 1);
+			escaped_string = ntfs_malloc(escaped_length + 1);
 			if (!escaped_string) {
 				goto out;
 			}
@@ -225,7 +225,7 @@ int ntfs_strappend_escaped(char **dest, const char *append)
 	ret = ntfs_strappend(dest, escaped_string ? escaped_string : append);
 out:
 	if (escaped_string) {
-		free(escaped_string);
+		ntfs_free(escaped_string);
 	}
 
 	return ret;
@@ -257,7 +257,7 @@ int ntfs_strinsert(char **dest, const char *append)
 		return -1;
 	}
 	
-	p = (char*)malloc(size_dest + size_append + 1);
+	p = (char*)ntfs_malloc(size_dest + size_append + 1);
 	if (!p) {
 		ntfs_log_perror("%s: Memory reallocation failed", EXEC_NAME);
 		return -1;
@@ -269,10 +269,10 @@ int ntfs_strinsert(char **dest, const char *append)
 		q = strstr(*dest, ",fsname=");
 		if (q)
 			strcat(p, q);
-		free(*dest);
+		ntfs_free(*dest);
 		*dest = p;
 	} else {
-		free(*dest);
+		ntfs_free(*dest);
 		*dest = p;
 		strcpy(*dest + size_dest, append);
 	}
@@ -643,10 +643,10 @@ char *parse_mount_options(ntfs_fuse_context_t *ctx,
 		ctx->rw = FALSE;
 	}
 exit:
-	free(options);
+	ntfs_free(options);
 	return ret;
 err_exit:
-	free(ret);
+	ntfs_free(ret);
 	ret = NULL;
 	goto exit;
 }
@@ -688,7 +688,7 @@ int ntfs_parse_options(struct ntfs_options *popts, void (*usage)(void),
 						popts->device)) {
 					ntfs_log_perror("%s: Failed to access "
 					     "volume '%s'", EXEC_NAME, optarg);
-					free(popts->device);
+					ntfs_free(popts->device);
 					popts->device = NULL;
 					return -1;
 				}
@@ -805,12 +805,12 @@ int ntfs_fuse_listxattr_common(ntfs_inode *ni, ntfs_attr_search_ctx *actx,
 				*to = 0;
 				to++;
 			} else {
-				free(tmp_name);
+				ntfs_free(tmp_name);
 				ret = -ERANGE;
 				goto exit;
 			}
 		}
-		free(tmp_name);
+		ntfs_free(tmp_name);
 	}
 #ifdef XATTR_MAPPINGS
 		/* now append the system attributes mapped to user space */
@@ -948,7 +948,7 @@ const struct plugin_operations *select_reparse_plugin(ntfs_fuse_context_t *ctx,
 		if (ops && reparse_wanted)
 			*reparse_wanted = reparse;
 		else
-			free(reparse);
+			ntfs_free(reparse);
 	}
 	return (ops);
 }
@@ -961,7 +961,7 @@ void close_reparse_plugins(ntfs_fuse_context_t *ctx)
 		next = ctx->plugins->next;
 		if (ctx->plugins->handle)
 			dlclose(ctx->plugins->handle);
-		free(ctx->plugins);
+		ntfs_free(ctx->plugins);
 		ctx->plugins = next;
 	}
 }
@@ -1004,7 +1004,7 @@ BOOL user_xattrs_allowed(ntfs_fuse_context_t *ctx __attribute__((unused)),
 					res = S_ISREG(stbuf.st_mode)
 						    || S_ISDIR(stbuf.st_mode);
 				}
-				free(reparse);
+				ntfs_free(reparse);
 			}
 #else /* DISABLE_PLUGINS */
 			res = FALSE; /* mountpoints, symlinks, ... */

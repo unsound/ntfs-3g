@@ -50,6 +50,7 @@
 #include "utils.h"
 #include "dir.h"
 #include "list.h"
+#include "misc.h"
 #include "ntfstime.h"
 /* #include "version.h" */
 #include "logging.h"
@@ -332,7 +333,7 @@ static void free_dir(struct dir *tofree)
 			ntfs_inode_close(tofree->ni);
 			tofree->ni = NULL;
 		}
-		free(tofree);
+		ntfs_free(tofree);
 	}
 }
 
@@ -497,7 +498,7 @@ static int list_dir_entry(ntfsls_dirent * dirent, const ntfschar * name,
 
 	struct dir *dir = NULL;
 
-	filename = calloc(1, MAX_PATH);
+	filename = ntfs_calloc(MAX_PATH);
 	if (!filename)
 		return -1;
 
@@ -524,7 +525,7 @@ static int list_dir_entry(ntfsls_dirent * dirent, const ntfschar * name,
 	    && strcmp(filename, ".") && strcmp(filename, "./")
 	    && strcmp(filename, "..") && strcmp(filename, "../"))
 	{
-		dir = (struct dir *)calloc(1, sizeof(struct dir));
+		dir = (struct dir *)ntfs_calloc(sizeof(struct dir));
 
 		if (!dir) {
 			ntfs_log_error("Failed to allocate for subdir.\n");
@@ -613,13 +614,13 @@ release:
 			ntfs_list_add(&dir->list, dir_list_insert_pos);
 			dir_list_insert_pos = &dir->list;
 		} else {
-			free(dir);
+			ntfs_free(dir);
 			dir = NULL;
 		}
 	}
 
 free:
-	free(filename);
+	ntfs_free(filename);
 	return result;
 }
 

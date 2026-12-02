@@ -282,7 +282,7 @@ struct ATTR *getattrentry(unsigned int key, unsigned int lth)
 		if (pa->namelen < lth) {
 			struct ATTR *tmp;
 
-			tmp = (struct ATTR*)realloc(pa,
+			tmp = (struct ATTR*)ntfs_realloc(pa,
 					sizeof(struct ATTR) + 1 + lth);
 			if (tmp) {
 				pa = tmp;
@@ -293,11 +293,12 @@ struct ATTR *getattrentry(unsigned int key, unsigned int lth)
 		mid = low + 1;
 		if (!low && attrcount && (attrtable[0]->key > key))
 			mid = 0;
-		pa = (struct ATTR*)malloc(sizeof(struct ATTR) + 1 + lth);
+		pa = (struct ATTR*)ntfs_malloc(sizeof(struct ATTR) + 1 + lth);
 		if (pa) {
 			if (attrcount++) {
 				old = attrtable;
-				attrtable = (struct ATTR**)realloc(attrtable,
+				attrtable = (struct ATTR**)ntfs_realloc(
+					attrtable,
 					attrcount * sizeof(struct ATTR*) + 1);
 				if (attrtable) {
 					high = attrcount;
@@ -309,9 +310,10 @@ struct ATTR *getattrentry(unsigned int key, unsigned int lth)
 					attrtable = old;
 			} else {
 				attrtable = (struct ATTR**)
-						malloc(sizeof(struct ATTR*));
+						ntfs_malloc(
+							sizeof(struct ATTR*));
 				if (!attrtable) {
-					free(pa);
+					ntfs_free(pa);
 					return NULL;
 				}
 				attrtable[0] = pa;
@@ -356,12 +358,12 @@ static const struct BUFFER *read_buffer(CONTEXT *ctx, unsigned int num)
 	else
 		buffer = buffer_table[num & (BUFFERCNT - 1)];
 	if (buffer && (buffer->size < blocksz)) {
-		free(buffer);
+		ntfs_free(buffer);
 		buffer = (struct BUFFER*)NULL;
 	}
 	if (!buffer) {
 		buffer = (struct BUFFER*)
-			malloc(sizeof(struct BUFFER) + blocksz);
+			ntfs_malloc(sizeof(struct BUFFER) + blocksz);
 		if (!buffer) {
 			return NULL;
 		}
@@ -2381,7 +2383,8 @@ static TRISTATE enqueue_action(CONTEXT *ctx, const LOG_RECORD *logr,
 	state = T_ERR;
 		/* enqueue record */
 	action = (struct ACTION_RECORD*)
-			malloc(size + offsetof(struct ACTION_RECORD, record));
+			ntfs_malloc(size + offsetof(struct ACTION_RECORD,
+				record));
 	if (action) {
 		memcpy(&action->record, logr, size);
 		action->num = num;
@@ -2436,7 +2439,7 @@ static TRISTATE enqueue_action(CONTEXT *ctx, const LOG_RECORD *logr,
 				/* free queue */
 			while (ctx->firstaction) {
 				action = ctx->firstaction->next;
-				free(ctx->firstaction);
+				ntfs_free(ctx->firstaction);
 				ctx->firstaction = action;
 			}
 			ctx->lastaction = (struct ACTION_RECORD*)NULL;
@@ -2558,7 +2561,7 @@ static u16 overlapshow(CONTEXT *ctx, u16 k, u32 blk, const struct BUFFER *buf,
 		nextspace = blocksz - blkheadsz;
 		if ((space >= LOG_RECORD_HEAD_SZ)
 		    && (size > space)) {
-			fullrec = (char*)malloc(size);
+			fullrec = (char*)ntfs_malloc(size);
 			if (!fullrec) {
 				return 0;
 			}
@@ -2683,7 +2686,7 @@ static u16 overlapshow(CONTEXT *ctx, u16 k, u32 blk, const struct BUFFER *buf,
 			else
 				if (!k)
 					printf("* Bad return from overlap()\n");
-			free(fullrec);
+			ntfs_free(fullrec);
 		} else {
 			/* No conditions for overlap, usually a new session */
 			printf("* No block found overlapping on block %d\n",
@@ -3036,7 +3039,7 @@ static const struct BUFFER *read_restart(CONTEXT *ctx)
 			/* rph is left unchanged for a wiped out log file */
 			if (rph) {
 				dorest(ctx, 0, rph, TRUE);
-				free(rph);
+				ntfs_free(rph);
 				buf = read_buffer(ctx,0);
 			} else {
 				buf = (const struct BUFFER*)NULL;
@@ -3109,7 +3112,7 @@ static int reset_logfile(CONTEXT *ctx __attribute__((unused)))
 	int err;
 
 	err = 1;
-	buffer = (char*)malloc(blocksz);
+	buffer = (char*)ntfs_malloc(blocksz);
 	if (buffer) {
 		memset(buffer, 0, blocksz);
 		restart.client_in_use_list = LOGFILE_NO_CLIENT;
@@ -3132,7 +3135,7 @@ static int reset_logfile(CONTEXT *ctx __attribute__((unused)))
 		    && (ntfs_attr_pwrite(log_na, (u64)1 << blockbits,
 				blocksz, buffer) == blocksz))
 			err = 0;
-		free(buffer);
+		ntfs_free(buffer);
 	}
 	return (err);
 }
@@ -3477,7 +3480,7 @@ static TRISTATE backoverlap(CONTEXT *ctx, int blk,
 	if ((space >= LOG_RECORD_HEAD_SZ)
 	    && (size > space)
 	    && (size < MAXRECSIZE)) {
-		fullrec = (char*)malloc(size);
+		fullrec = (char*)ntfs_malloc(size);
 		if (!fullrec) {
 			return T_ERR;
 		}
@@ -3536,7 +3539,7 @@ static TRISTATE backoverlap(CONTEXT *ctx, int blk,
 			if (optb && (state == T_ERR))
 				state = T_OK;
 		}
-		free(fullrec);
+		ntfs_free(fullrec);
 	} else {
 			/* Error conditions */
 		if ((size < MINRECSIZE) || (size > MAXRECSIZE)) {
@@ -3805,9 +3808,9 @@ static int walkback(CONTEXT *ctx, const struct BUFFER *buf, u32 blk,
 		struct ACTION_RECORD *action;
 
 		action = ctx->firstaction->next;
-		free(ctx->firstaction);
+		ntfs_free(ctx->firstaction);
 		ctx->firstaction = action;
-		}
+	}
 	ctx->lastaction = (struct ACTION_RECORD*)NULL;
 	return (state == T_ERR ? 1 : 0);
 }
@@ -4592,10 +4595,10 @@ int main(int argc, char *argv[])
 				fprintf(stderr,"Could not open %s\n",
 							argv[argc - 1]);
 			for (i=0; i<(BUFFERCNT + BASEBLKS); i++)
-				free(buffer_table[i]);
+				ntfs_free(buffer_table[i]);
 			for (i=0; i<attrcount; i++)
-				free(attrtable[i]);
-			free(attrtable);
+				ntfs_free(attrtable[i]);
+			ntfs_free(attrtable);
 			if (ctx.vol) {
 				freeclusterentry((struct STORE*)NULL);
 				show_redos();

@@ -67,6 +67,7 @@
 #include "attrib.h"
 #include "layout.h"
 #include "logfile.h"
+#include "misc.h"
 #include "mst.h"
 #include "utils.h"
 /* #include "version.h" */
@@ -152,7 +153,7 @@ static void log_err_exit(u8 *buf, const char *fmt, ...)
 {
 	va_list ap;
 
-	free(buf);
+	ntfs_free(buf);
 
 	fprintf(stderr, "ERROR: ");
 	va_start(ap, fmt);
@@ -455,7 +456,7 @@ static void dump_restart_areas_area(RESTART_PAGE_HEADER *rstr)
 		} else
 			client_name = strdup("<unnamed>");
 		ntfs_log_info("client_name = %s\n", client_name);
-		free(client_name);
+		ntfs_free(client_name);
 		/*
 		 * Log client records are fixed size so we can simply use the
 		 * C increment operator to get to the next one.
@@ -705,7 +706,7 @@ int main(int argc, char **argv)
 			"Only analysing the first 64MiB.\n");
 
 	/* For simplicity we read all of $LogFile/$DATA into memory. */
-	buf = malloc(buf_size);
+	buf = ntfs_malloc(buf_size);
 	if (!buf) {
 		ntfs_log_perror("Failed to allocate buffer for file data");
 		logfile_close(&logfile);
@@ -742,7 +743,7 @@ int main(int argc, char **argv)
 					"(magic RSTR is missing).  Cannot "
 					"handle this yet.\n");
 		/* All bytes are -1. */
-		free(buf);
+		ntfs_free(buf);
 		puts("$LogFile is not initialized.");
 		return 0;
 	}
@@ -783,7 +784,7 @@ int main(int argc, char **argv)
 	 */
 	dump_log_records(rcrd, buf, buf_size, page_size);
 
-	free(buf);
+	ntfs_free(buf);
 	return 0;
 }
 

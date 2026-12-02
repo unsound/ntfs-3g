@@ -415,7 +415,7 @@ static void print_attribute_name(char *name)
 static void free_name(char **name)
 {
 	if (*name) {
-		free(*name);
+		ntfs_free(*name);
 		*name = NULL;
 	}
 }
@@ -533,9 +533,9 @@ static int setup_cmp_ia(ntfs_attr *na, struct cmp_ia *cia)
 
 	return 0;
 free_ia:
-	free(cia->ia);
+	ntfs_free(cia->ia);
 free_bm:
-	free(cia->bitmap);
+	ntfs_free(cia->bitmap);
 	return -1;
 }
 
@@ -597,10 +597,10 @@ static void cmp_index_allocation(ntfs_attr *na1, ntfs_attr *na2)
 		}
 	}
 out:
-	free(cia1.ia);
-	free(cia2.ia);
-	free(cia1.bitmap);
-	free(cia2.bitmap);
+	ntfs_free(cia1.ia);
+	ntfs_free(cia2.ia);
+	ntfs_free(cia1.bitmap);
+	ntfs_free(cia2.bitmap);
 	return;
 }
 

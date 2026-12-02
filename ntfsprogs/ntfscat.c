@@ -45,6 +45,7 @@
 #include "volume.h"
 #include "debug.h"
 #include "dir.h"
+#include "misc.h"
 #include "ntfscat.h"
 /* #include "version.h" */
 #include "utils.h"
@@ -361,7 +362,7 @@ static int cat(ntfs_volume *vol, ntfs_inode *inode, ATTR_TYPES type,
 		bufsize = block_size;
 	}
 
-	buffer = malloc(bufsize);
+	buffer = ntfs_malloc(bufsize);
 	if (!buffer) {
 		ret = 1;
 		goto out;
@@ -394,7 +395,7 @@ static int cat(ntfs_volume *vol, ntfs_inode *inode, ATTR_TYPES type,
 	}
 out:
 	if (buffer) {
-		free(buffer);
+		ntfs_free(buffer);
 	}
 	if (attr) {
 		ntfs_attr_close(attr);
@@ -443,7 +444,7 @@ int main(int argc, char *argv[])
 		if (unix_name) {
 			inode = ntfs_pathname_to_inode(vol, NULL,
 					unix_name);
-			free(unix_name);
+			ntfs_free(unix_name);
 		} else
 			inode = (ntfs_inode*)NULL;
 #else

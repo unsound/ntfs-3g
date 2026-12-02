@@ -383,7 +383,7 @@ static int fstrim(ntfs_volume *vol, void *data, u64 *trimmed)
 
 	ret = 0;
 free_out:
-	free(buf);
+	ntfs_free(buf);
 	return ret;
 }
 

@@ -515,7 +515,7 @@ static void ntfs_dump_logfile(ntfs_inode *ni)
 			else
 				state = "DIRTY";
 			printf("\tRestart state: %s\n", state);
-			free(rp);
+			ntfs_free(rp);
 		} else {
 			printf("\tNo restart page\n");
 		}
@@ -840,7 +840,7 @@ static void ntfs_dump_attr_list(ATTR_RECORD *attr, ntfs_volume *vol)
 	l = ntfs_get_attribute_value(vol, attr, value);
 	if (!l) {
 		ntfs_log_perror("ntfs_get_attribute_value failed");
-		free(value);
+		ntfs_free(value);
 		return;
 	}
 	printf("\tDumping attribute list:");
@@ -881,7 +881,7 @@ static void ntfs_dump_attr_list(ATTR_RECORD *attr, ntfs_volume *vol)
 
 			if (name_size > 0) {
 				printf("%s\n", name);
-				free(name);
+				ntfs_free(name);
 			} else
 				ntfs_log_perror("ntfs_ucstombs failed");
 		} else
@@ -892,7 +892,7 @@ static void ntfs_dump_attr_list(ATTR_RECORD *attr, ntfs_volume *vol)
 				le16_to_cpu(entry->length));
 		printf("\n");
 	}
-	free(value);
+	ntfs_free(value);
 	printf("\tEnd of attribute list reached.\n");
 }
 
@@ -971,7 +971,7 @@ static void ntfs_dump_filename(const char *indent,
 
 		if (mbs_file_name_size>0) {
 			printf("%sFilename:\t\t '%s'\n", indent, mbs_file_name);
-			free(mbs_file_name);
+			ntfs_free(mbs_file_name);
 		} else {
 			/* an error occurred, errno holds the reason - notify the user */
 			ntfs_log_perror("ntfsinfo error: could not parse file name");
@@ -1093,7 +1093,7 @@ static void ntfs_dump_acl(const char *prefix, ACL *acl)
 		/* get a SID string */
 		sid = ntfs_sid_to_mbs(&ace->sid, NULL, 0);
 		printf("%s\t\t SID: %s\n", prefix, sid);
-		free(sid);
+		ntfs_free(sid);
 
 		/* proceed to next ACE */
 		ace = (ACCESS_ALLOWED_ACE *)(((char *)ace) +
@@ -1128,7 +1128,7 @@ static void ntfs_dump_security_descriptor(SECURITY_DESCRIPTOR_ATTR *sec_desc,
 		sid = ntfs_sid_to_mbs((SID *)((char *)sec_desc +
 			le32_to_cpu(sec_desc->owner)), NULL, 0);
 		printf("%s\tOwner SID:\t\t %s\n", indent, sid);
-		free(sid);
+		ntfs_free(sid);
 	} else
 		printf("%s\tOwner SID:\t\t missing\n", indent);
 
@@ -1136,7 +1136,7 @@ static void ntfs_dump_security_descriptor(SECURITY_DESCRIPTOR_ATTR *sec_desc,
 		sid = ntfs_sid_to_mbs((SID *)((char *)sec_desc +
 			le32_to_cpu(sec_desc->group)), NULL, 0);
 		printf("%s\tGroup SID:\t\t %s\n", indent, sid);
-		free(sid);
+		ntfs_free(sid);
 	} else
 		printf("%s\tGroup SID:\t\t missing\n", indent);
 
@@ -1185,7 +1185,7 @@ static void ntfs_dump_attr_security_descriptor(ATTR_RECORD *attr, ntfs_volume *v
 			data_size = sle64_to_cpu(attr->data_size);
 			sec_desc_attr = ntfs_malloc(data_size);
 			if (!sec_desc_attr) {
-				free(rl);
+				ntfs_free(rl);
 				return;
 			}
 			bytes_read = ntfs_rl_pread(vol, rl, 0,
@@ -1193,11 +1193,11 @@ static void ntfs_dump_attr_security_descriptor(ATTR_RECORD *attr, ntfs_volume *v
 			if (bytes_read != data_size) {
 				ntfs_log_error("ntfsinfo error: could not "
 						"read security descriptor\n");
-				free(rl);
-				free(sec_desc_attr);
+				ntfs_free(rl);
+				ntfs_free(sec_desc_attr);
 				return;
 			}
-			free(rl);
+			ntfs_free(rl);
 		} else {
 			ntfs_log_error("ntfsinfo error: could not "
 						"decompress runlist\n");
@@ -1211,7 +1211,7 @@ static void ntfs_dump_attr_security_descriptor(ATTR_RECORD *attr, ntfs_volume *v
 	ntfs_dump_security_descriptor(sec_desc_attr, "");
 
 	if (attr->non_resident)
-		free(sec_desc_attr);
+		ntfs_free(sec_desc_attr);
 }
 
 /**
@@ -1237,7 +1237,7 @@ static void ntfs_dump_attr_volume_name(ATTR_RECORD *attr)
 		if (mbs_vol_name_size>0) {
 			/* output the converted name. */
 			printf("\tVolume Name:\t\t '%s'\n", mbs_vol_name);
-			free(mbs_vol_name);
+			ntfs_free(mbs_vol_name);
 		} else
 			ntfs_log_perror("ntfsinfo error: could not parse "
 					"volume name");
@@ -1338,9 +1338,9 @@ static void ntfs_dump_sds_records(ntfs_attr *na, ntfs_index_context *xsii)
 			if (size > max_size) {
 				SECURITY_DESCRIPTOR_HEADER *new_sd;
 				new_sd = (SECURITY_DESCRIPTOR_HEADER*)
-						realloc(sd, size);
+						ntfs_realloc(sd, size);
 				if (!new_sd && sd) {
-					free(sd);
+					ntfs_free(sd);
 				}
 				sd = new_sd;
 				max_size = size;
@@ -1361,7 +1361,7 @@ static void ntfs_dump_sds_records(ntfs_attr *na, ntfs_index_context *xsii)
 	} else {
 		ntfs_log_perror("Could not get any $SII entry");
 	}
-	free(sd);
+	ntfs_free(sd);
 }
 
 
@@ -1488,7 +1488,7 @@ static void ntfs_dump_attribute_header(ntfs_attr_search_ctx *ctx,
 		attribute_name = ntfs_attr_get_name_mbs(a);
 		if (attribute_name) {
 			printf("\tAttribute name:\t\t '%s'\n", attribute_name);
-			free(attribute_name);
+			ntfs_free(attribute_name);
 		} else
 			ntfs_log_perror("Error: couldn't parse attribute name");
 	}
@@ -1584,7 +1584,7 @@ static void ntfs_dump_attribute_header(ntfs_attr_search_ctx *ctx,
 							(long long)rlc->length);
 				rlc++;
 			}
-			free(rl);
+			ntfs_free(rl);
 		} else
 			ntfs_log_error("Error: couldn't decompress runlist\n");
 	}
@@ -1663,7 +1663,7 @@ static void ntfs_dump_index_key(INDEX_ENTRY *entry, INDEX_ATTR_TYPE type)
 	case INDEX_ATTR_QUOTA_O:
 		sid = ntfs_sid_to_mbs(&entry->key.sid, NULL, 0);
 		ntfs_log_verbose("\t\tKey SID:\t\t %s\n", sid);
-		free(sid);
+		ntfs_free(sid);
 		break;
 	case INDEX_ATTR_QUOTA_Q:
 		ntfs_log_verbose("\t\tKey owner id:\t\t %u (0x%x)\n",
@@ -1792,7 +1792,7 @@ static void ntfs_dump_index_data(INDEX_ENTRY *entry, INDEX_ATTR_TYPE type)
 			char *sid;
 			sid = ntfs_sid_to_mbs(&data->quota_q.sid, NULL, 0);
 			ntfs_log_verbose("\t\tOwner SID:\t\t %s\n", sid);
-			free(sid);
+			ntfs_free(sid);
 		}
 		break;
 	default:
@@ -2142,11 +2142,11 @@ static void ntfs_dump_attr_index_allocation(ATTR_RECORD *attr, ntfs_inode *ni)
 out_na :
 	ntfs_attr_close(na);
 out_alloc :
-	free(allocation);
+	ntfs_free(allocation);
 out_bitmap:
-	free(bitmap);
+	ntfs_free(bitmap);
 out_index_root:
-	free(ir);
+	ntfs_free(ir);
 }
 
 /**
@@ -2203,7 +2203,7 @@ static void ntfs_dump_attr_reparse_point(ATTR_RECORD *attr
 		else
 			printf("\n");
 		if (attr->non_resident)
-			free(reparse);
+			ntfs_free(reparse);
 	} else {
 		ntfs_log_perror("Failed to get the reparse data");
 	}
@@ -2259,17 +2259,17 @@ static void ntfs_dump_attr_ea(ATTR_RECORD *attr, ntfs_volume *vol)
 
 			buf = ntfs_malloc(data_size);
 			if (!buf) {
-				free(rl);
+				ntfs_free(rl);
 				return;
 			}
 			bytes_read = ntfs_rl_pread(vol, rl, 0, data_size, buf);
 			if (bytes_read != data_size) {
 				ntfs_log_perror("ntfs_rl_pread failed");
-				free(buf);
-				free(rl);
+				ntfs_free(buf);
+				ntfs_free(rl);
 				return;
 			}
-			free(rl);
+			ntfs_free(rl);
 			ea = (EA_ATTR*)buf;
 		} else {
 			ntfs_log_perror("ntfs_mapping_pairs_decompress failed");
@@ -2331,7 +2331,7 @@ static void ntfs_dump_attr_ea(ATTR_RECORD *attr, ntfs_volume *vol)
 		if (offset >= data_size)
 			break;
 	}
-	free(buf);
+	ntfs_free(buf);
 }
 
 /**
@@ -2363,7 +2363,7 @@ static void ntfs_dump_attr_logged_utility_stream(ATTR_RECORD *attr,
 			ntfs_attr_get_name(attr), attr->name_length, &size);
 	if (buf)
 		ntfs_hex_dump(buf, size);
-	free(buf);
+	ntfs_free(buf);
 	/* TODO */
 }
 
@@ -2645,7 +2645,7 @@ int main(int argc, char **argv)
 			if (unix_name) {
 				inode = ntfs_pathname_to_inode(vol, NULL,
 						unix_name);
-				free(unix_name);
+				ntfs_free(unix_name);
 			} else
 				inode = (ntfs_inode*)NULL;
 #else

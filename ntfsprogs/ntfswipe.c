@@ -63,6 +63,7 @@
 #include "utils.h"
 #include "debug.h"
 #include "dir.h"
+#include "misc.h"
 #include "mst.h"
 /* #include "version.h" */
 #include "logging.h"
@@ -218,7 +219,7 @@ static int parse_list(char *list, int **result)
 	for (count = 0, ptr = list; ptr; ptr = strchr(ptr+1, ','))
 		count++;
 
-	mem = malloc((count+1) * sizeof(int));
+	mem = ntfs_malloc((count+1) * sizeof(int));
 	if (!mem) {
 		ntfs_log_error("Couldn't allocate memory in parse_list().\n");
 		return 0;
@@ -234,13 +235,13 @@ static int parse_list(char *list, int **result)
 
 		if (!end || (end == ptr) || ((*end != ',') && (*end != 0))) {
 			ntfs_log_error("Invalid list '%s'\n", list);
-			free(mem);
+			ntfs_free(mem);
 			return 0;
 		}
 
 		if ((value < 0) || (value > 255)) {
 			ntfs_log_error("Bytes must be in range 0-255.\n");
-			free(mem);
+			ntfs_free(mem);
 			return 0;
 		}
 
@@ -452,7 +453,7 @@ static int parse_options(int argc, char *argv[])
 
 		/* Create a default list */
 		if (!opts.bytes) {
-			opts.bytes = malloc(2 * sizeof(int));
+			opts.bytes = ntfs_malloc(2 * sizeof(int));
 			if (opts.bytes) {
 				opts.bytes[0] =  0;
 				opts.bytes[1] = -1;
@@ -501,7 +502,7 @@ static s64 wipe_unused(ntfs_volume *vol, int byte, enum action act)
 		return -1;
 
 	if (act != act_info) {
-		buffer = malloc(vol->cluster_size);
+		buffer = ntfs_malloc(vol->cluster_size);
 		if (!buffer) {
 			ntfs_log_error("malloc failed\n");
 			return -1;
@@ -529,7 +530,7 @@ static s64 wipe_unused(ntfs_volume *vol, int byte, enum action act)
 
 	ntfs_log_quiet("wipe_unused 0x%02x, %lld bytes\n", byte, (long long)total);
 free:
-	free(buffer);
+	ntfs_free(buffer);
 	return total;
 }
 
@@ -566,7 +567,7 @@ static s64 wipe_unused_fast(ntfs_volume *vol, int byte, enum action act)
 	if (!vol || (byte < 0))
 		return -1;
 
-	big_buffer = (u8*)malloc(vol->cluster_size*64);
+	big_buffer = (u8*)ntfs_malloc(vol->cluster_size*64);
 	if (!big_buffer) {
 		ntfs_log_error("malloc failed\n");
 		return -1;
@@ -648,7 +649,7 @@ static s64 wipe_unused_fast(ntfs_volume *vol, int byte, enum action act)
 			" already wiped, %lld more bytes wiped\n",
 			byte, (long long)(unused - total), (long long)total);
 free:
-	free(big_buffer);
+	ntfs_free(big_buffer);
 	return total;
 }
 
@@ -740,7 +741,7 @@ static s64 wipe_compressed_attribute(ntfs_volume *vol, int byte,
 			continue;
 		}
 
-		buf = malloc(size);
+		buf = ntfs_malloc(size);
 		if (!buf) {
 			ntfs_log_verbose("Not enough memory\n");
 			ntfs_log_error("Not enough memory to allocate "
@@ -753,7 +754,7 @@ static s64 wipe_compressed_attribute(ntfs_volume *vol, int byte,
 		ret = ntfs_rl_pwrite(vol, restart,
     			restart->vcn << vol->cluster_size_bits,
 			offset, size, buf);
-		free(buf);
+		ntfs_free(buf);
 		if (ret != size) {
 			ntfs_log_verbose("Internal error\n");
 			ntfs_log_error("ntfs_rl_pwrite failed, offset %llu, "
@@ -800,7 +801,7 @@ static s64 wipe_attribute(ntfs_volume *vol, int byte, enum action act,
 	if (act == act_info)
 		return size;
 
-	buf = malloc(size);
+	buf = ntfs_malloc(size);
 	if (!buf) {
 		ntfs_log_verbose("Not enough memory\n");
 		ntfs_log_error("Not enough memory to allocate %lld bytes",
@@ -815,7 +816,7 @@ static s64 wipe_attribute(ntfs_volume *vol, int byte, enum action act,
 		ntfs_log_error("Couldn't wipe tail");
 	}
 
-	free(buf);
+	ntfs_free(buf);
 	return wiped;
 }
 
@@ -980,7 +981,7 @@ static s64 wipe_mft(ntfs_volume *vol, int byte, enum action act)
 	if (!vol || (byte < 0))
 		return -1;
 
-	rec = (MFT_RECORD*)malloc(vol->mft_record_size);
+	rec = (MFT_RECORD*)ntfs_malloc(vol->mft_record_size);
 	if (!rec) {
 		ntfs_log_error("malloc failed\n");
 		return -1;
@@ -1089,7 +1090,7 @@ static s64 wipe_mft(ntfs_volume *vol, int byte, enum action act)
 
 	ntfs_log_quiet("wipe_mft 0x%02x, %lld bytes\n", byte, (long long)total);
 free:
-	free(rec);
+	ntfs_free(rec);
 	return total;
 }
 
@@ -1121,7 +1122,7 @@ static s64 wipe_index_allocation(ntfs_volume *vol, int byte, enum action act
 	u8 *bitmap;
 	u8 *buf;
 
-	bitmap = malloc(nab->data_size);
+	bitmap = ntfs_malloc(nab->data_size);
 	if (!bitmap) {
 		ntfs_log_verbose("malloc failed\n");
 		ntfs_log_error("Couldn't allocate %lld bytes",
@@ -1137,7 +1138,7 @@ static s64 wipe_index_allocation(ntfs_volume *vol, int byte, enum action act
 		goto free_bitmap;
 	}
 
-	buf = malloc(indx_record_size);
+	buf = ntfs_malloc(indx_record_size);
 	if (!buf) {
 		ntfs_log_verbose("malloc failed\n");
 		ntfs_log_error("Couldn't allocate %u bytes",
@@ -1208,9 +1209,9 @@ static s64 wipe_index_allocation(ntfs_volume *vol, int byte, enum action act
 	if ((opts.verbose > 1) && (wiped != -1))
 		ntfs_log_verbose("\n\t");
 free_buf:
-	free(buf);
+	ntfs_free(buf);
 free_bitmap:
-	free(bitmap);
+	ntfs_free(bitmap);
 	return total;
 }
 
@@ -1605,11 +1606,11 @@ static void free_file (struct ufile *file)
 
 		f = ntfs_list_entry(item, struct filename, list);
 		if (f->name != NULL)
-			free(f->name);
+			ntfs_free(f->name);
 		if (f->parent_name != NULL) {
-			free(f->parent_name);
+			ntfs_free(f->parent_name);
 		}
-		free(f);
+		ntfs_free(f);
 	}
 
 	ntfs_list_for_each_safe(item, tmp, &(file->data)) {
@@ -1617,15 +1618,15 @@ static void free_file (struct ufile *file)
 
 		d = ntfs_list_entry(item, struct data, list);
 		if (d->name != NULL)
-			free(d->name);
+			ntfs_free(d->name);
 		if (d->runlist != NULL)
-			free(d->runlist);
-		free(d);
+			ntfs_free(d->runlist);
+		ntfs_free(d);
 	}
 
 
-	free(file->mft);
-	free(file);
+	ntfs_free(file->mft);
+	ntfs_free(file);
 }
 
 /**
@@ -1738,7 +1739,7 @@ static int destroy_record(ntfs_volume *nv, const s64 record,
 	unsigned char * a_offset;
 	int selected[NPAT];
 
-	file = (struct ufile *) malloc(sizeof(struct ufile));
+	file = (struct ufile *) ntfs_malloc(sizeof(struct ufile));
 	if (file == NULL) {
 		return -1;
 	}
@@ -1747,7 +1748,7 @@ static int destroy_record(ntfs_volume *nv, const s64 record,
 	NTFS_INIT_LIST_HEAD(&(file->data));
 	file->inode = record;
 
-	file->mft = (MFT_RECORD*)malloc(nv->mft_record_size);
+	file->mft = (MFT_RECORD*)ntfs_malloc(nv->mft_record_size);
 	if (file->mft == NULL) {
 		free_file (file);
 		return -1;
@@ -2037,12 +2038,12 @@ static int wipe_unrm(ntfs_volume *nv)
 	unsigned char *mybuf;
 #define MINIM(x, y) ( ((x)<(y))?(x):(y) )
 
-	mybuf = (unsigned char *) malloc(MYBUF_SIZE);
+	mybuf = (unsigned char *) ntfs_malloc(MYBUF_SIZE);
 	if (mybuf == NULL) {
 		return -1;
 	}
 
-	buf = (unsigned char *) malloc(nv->cluster_size);
+	buf = (unsigned char *) ntfs_malloc(nv->cluster_size);
 	if (buf == NULL) {
 		free (mybuf);
 		return -1;
@@ -2093,8 +2094,8 @@ static int wipe_unrm(ntfs_volume *nv)
 	}
 done:
 	ntfs_attr_close(bitmapattr);
-	free(buf);
-	free(mybuf);
+	ntfs_free(buf);
+	ntfs_free(mybuf);
 
 	ntfs_log_quiet("wipe_undelete\n");
 	return ret_wfs;
@@ -2306,6 +2307,6 @@ umount:
 	ntfs_umount(vol, FALSE);
 free:
 	if (opts.bytes)
-		free(opts.bytes);
+		ntfs_free(opts.bytes);
 	return result;
 }

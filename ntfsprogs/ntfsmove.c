@@ -47,6 +47,7 @@
 #include "debug.h"
 #include "dir.h"
 #include "bitmap.h"
+#include "misc.h"
 #include "ntfsmove.h"
 /* #include "version.h" */
 #include "logging.h"
@@ -398,7 +399,7 @@ static runlist * find_unused(ntfs_volume *vol, s64 size, u64 loc
 	runlist *res = NULL;
 
 	//ntfs_log_info("find_unused\n");
-	buffer = malloc(bufsize);
+	buffer = ntfs_malloc(bufsize);
 	if (!buffer) {
 		ntfs_log_info("!buffer\n");
 		return NULL;
@@ -424,8 +425,8 @@ static runlist * find_unused(ntfs_volume *vol, s64 size, u64 loc
 			if (curr == bit) {
 				count++;
 				if ((!bit) && (count >= size)) {
-					//res = calloc(2, sizeof(*res));
-					res = calloc(1, 4096);
+					//res = ntfs_calloc(2 * sizeof(*res));
+					res = ntfs_calloc(4096);
 					if (res) {
 						res[0].vcn    = 0;
 						res[0].lcn    = start;
@@ -445,7 +446,7 @@ static runlist * find_unused(ntfs_volume *vol, s64 size, u64 loc
 done:
 	//ntfs_log_info("%d * %d\n", curr, count);
 
-	free(buffer);
+	ntfs_free(buffer);
 
 	if (res) {
 		for (i = 0; i < size; i++) {
@@ -558,7 +559,7 @@ static int data_copy(ntfs_volume *vol, runlist_element *from, runlist_element *t
 		return -1;
 
 	//ntfs_log_info("data_copy: from 0x%llx to 0x%llx\n", from->lcn, to->lcn);
-	buffer = malloc(vol->cluster_size);
+	buffer = ntfs_malloc(vol->cluster_size);
 	if (!buffer) {
 		ntfs_log_info("!buffer\n");
 		return -1;
@@ -584,7 +585,7 @@ static int data_copy(ntfs_volume *vol, runlist_element *from, runlist_element *t
 		}
 	}
 
-	free(buffer);
+	ntfs_free(buffer);
 	return (u32)res;
 }
 
@@ -745,8 +746,8 @@ static s64 move_datarun(ntfs_volume *vol, ntfs_inode *ino, ATTR_RECORD *rec,
 		return -1;
 	}
 
-	free(from);
-	free(to);
+	ntfs_free(from);
+	ntfs_free(to);
 	return res;
 }
 
@@ -811,7 +812,7 @@ static s64 move_file(ntfs_volume *vol, ntfs_inode *ino, u64 loc, int flags)
 	s64 res;
 	s64 count = 0;
 
-	buffer = malloc(MAX_PATH);
+	buffer = ntfs_malloc(MAX_PATH);
 	if (!buffer) {
 		ntfs_log_error("Out of memory\n");
 		return -1;
@@ -851,7 +852,7 @@ static s64 move_file(ntfs_volume *vol, ntfs_inode *ino, u64 loc, int flags)
 	}
 
 	ntfs_attr_put_search_ctx(ctx);
-	free(buffer);
+	ntfs_free(buffer);
 	return count;
 }
 

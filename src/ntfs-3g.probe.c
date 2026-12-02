@@ -158,7 +158,7 @@ int main(int argc, char *argv[])
 
 	err = ntfs_open(opts.device);
 
-	free(opts.device);
+	ntfs_free(opts.device);
 	if (err)
 		exit(err);
 	return (0);

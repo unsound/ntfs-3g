@@ -152,7 +152,7 @@
 		 : (ops->op_name ?				 \
 			 ops->op_name(ni, reparse, __VA_ARGS__)  \
 			 : -EOPNOTSUPP))),			 \
-		 free(reparse)
+		 ntfs_free(reparse)
 
 typedef enum {
 	FSTYPE_NONE,
@@ -363,7 +363,7 @@ static int ntfs_allowed_dir_access(struct SECURITY_CONTEXT *scx,
 					if (ntfs_inode_close(dir_ni2))
 						allowed = 0;
 				}
-				free(dirpath);
+				ntfs_free(dirpath);
 			}
 		}
 			/*
@@ -432,7 +432,7 @@ static int ntfs_allowed_real_dir_access(struct SECURITY_CONTEXT *scx,
 				if (ntfs_inode_close(dir_ni2))
 					allowed = 0;
 			}
-			free(dirpath);
+			ntfs_free(dirpath);
 		}
 	}
 	return (allowed);
@@ -453,7 +453,7 @@ static ntfs_inode *get_parent_dir(const char *path)
 			dir_ni = ntfs_pathname_to_inode(ctx->vol,
 						NULL, dirpath);
 		}			
-		free(dirpath);
+		ntfs_free(dirpath);
 	} else
 		errno = ENOMEM;
 	return (dir_ni);
@@ -562,7 +562,7 @@ static int ntfs_fuse_parse_path(const char *org_path, char **path,
 			*stream_name = NULL;
 			res = ntfs_mbstoucs(stream_name_mbs, stream_name);
 			if (res < 0) {
-				free(*path);
+				ntfs_free(*path);
 				*path = NULL;
 				return -errno;
 			}
@@ -606,9 +606,9 @@ static int ntfs_macfuse_getxtimes(const char *org_path,
 exit:
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -737,7 +737,7 @@ static int junction_getattr(ntfs_inode *ni,
 			stbuf->st_size = ntfs_bad_reparse_lth;
 		stbuf->st_blocks = (ni->allocated_size + 511) >> 9;
 		stbuf->st_mode = S_IFLNK;
-		free(target);
+		ntfs_free(target);
 		res = 0;
 	} else {
 		res = -errno;
@@ -892,7 +892,7 @@ static int ntfs_fuse_getattr(const char *org_path, struct stat *stbuf)
 				stbuf->st_blocks = (ni->allocated_size + 511) >> 9;
 				stbuf->st_nlink = le16_to_cpu(ni->mrec->link_count);
 				stbuf->st_mode = S_IFLNK;
-				free(target);
+				ntfs_free(target);
 			} else {
 				res = -errno;
 				goto exit;
@@ -989,7 +989,7 @@ static int ntfs_fuse_getattr(const char *org_path, struct stat *stbuf)
 				if (ntfs_attr_pread(na, 0, na->data_size,
 						intx_file) != na->data_size) {
 					res = -errno;
-					free(intx_file);
+					ntfs_free(intx_file);
 					ntfs_attr_close(na);
 					goto exit;
 				}
@@ -1026,15 +1026,15 @@ static int ntfs_fuse_getattr(const char *org_path, struct stat *stbuf)
 							     &target, 0);
 					if (len < 0) {
 						res = -errno;
-						free(intx_file);
+						ntfs_free(intx_file);
 						ntfs_attr_close(na);
 						goto exit;
 					}
-					free(target);
+					ntfs_free(target);
 					stbuf->st_mode = S_IFLNK;
 					stbuf->st_size = len;
 				}
-				free(intx_file);
+				ntfs_free(intx_file);
 			}
 			ntfs_attr_close(na);
 		}
@@ -1092,9 +1092,9 @@ nodata :
 exit:
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -1128,7 +1128,7 @@ static int junction_readlink(ntfs_inode *ni,
 						ntfs_bad_reparse,
 						(long)le32_to_cpu(tag));
 				if (lth != ntfs_bad_reparse_lth) {
-					free(*pbuf);
+					ntfs_free(*pbuf);
 					*pbuf = (char*)NULL;
 					res = -errno;
 				}
@@ -1179,7 +1179,7 @@ static int ntfs_fuse_readlink(const char *org_path, char *buf, size_t buf_size)
 		res = CALL_REPARSE_PLUGIN(ni, readlink, &gotlink);
 		if (gotlink) {
 			strncpy(buf, gotlink, buf_size);
-			free(gotlink);
+			ntfs_free(gotlink);
 			res = 0;
 		} else {
 			errno = EOPNOTSUPP;
@@ -1193,7 +1193,7 @@ static int ntfs_fuse_readlink(const char *org_path, char *buf, size_t buf_size)
 		target = ntfs_make_symlink(ni, ctx->abs_mnt_point);
 		if (target) {
 			strncpy(buf,target,buf_size);
-			free(target);
+			ntfs_free(target);
 		} else
 			res = -errno;
 #endif /* DISABLE_PLUGINS */
@@ -1201,7 +1201,7 @@ static int ntfs_fuse_readlink(const char *org_path, char *buf, size_t buf_size)
 			reparse = ntfs_get_reparse_point(ni);
 			if (reparse) {
 				tag = reparse->reparse_tag;
-				free(reparse);
+				ntfs_free(reparse);
 			} else
 				tag = const_cpu_to_le32(0);
 			lth = snprintf(buf, ntfs_bad_reparse_lth + 1,
@@ -1257,14 +1257,14 @@ static int ntfs_fuse_readlink(const char *org_path, char *buf, size_t buf_size)
 	}
 exit:
 	if (intx_file)
-		free(intx_file);
+		ntfs_free(intx_file);
 	if (na)
 		ntfs_attr_close(na);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -1290,7 +1290,7 @@ static int ntfs_fuse_filler(ntfs_fuse_fill_context_t *fill_ctx,
 		ntfs_log_error("Unable to access '%s' (inode %llu) with "
 				"current named streams access interface.\n",
 				filename, (unsigned long long)MREF(mref));
-		free(filename);
+		ntfs_free(filename);
 		return 0;
 	} else {
 		struct stat st = { .st_ino = MREF(mref) };
@@ -1382,7 +1382,7 @@ static int ntfs_fuse_filler(ntfs_fuse_fill_context_t *fill_ctx,
 #endif
 	}
 	
-	free(filename);
+	ntfs_free(filename);
 	return ret;
 }
 
@@ -1586,9 +1586,9 @@ close:
 			set_fuse_error(&res);
 	} else
 		res = -errno;
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -1680,9 +1680,9 @@ exit:
 		ntfs_attr_close(na);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -1754,9 +1754,9 @@ exit:
 		set_archive(ni);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 out:	
 	return res;
 }
@@ -1832,9 +1832,9 @@ exit:
 		ntfs_attr_close(na);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 out:	
 	return res;
 }
@@ -1935,9 +1935,9 @@ exit:
 	ntfs_attr_close(na);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -2164,7 +2164,7 @@ static int ntfs_fuse_create(const char *org_path, mode_t typemode, dev_t dev,
 	dir_ni = ntfs_pathname_to_inode(ctx->vol, NULL, dir_path);
 		/* Deny creating files in $Extend */
 	if (!dir_ni || (dir_ni->mft_no == FILE_Extend)) {
-		free(path);
+		ntfs_free(path);
 		res = -errno;
 		if (dir_ni)
 			res = -EPERM;
@@ -2225,7 +2225,7 @@ static int ntfs_fuse_create(const char *org_path, mode_t typemode, dev_t dev,
 				ni = (ntfs_inode*)NULL;
 				errno = EOPNOTSUPP;
 			}
-			free(reparse);
+			ntfs_free(reparse);
 #else /* DISABLE_PLUGINS */
 			errno = EOPNOTSUPP;
 #endif /* DISABLE_PLUGINS */
@@ -2305,15 +2305,15 @@ static int ntfs_fuse_create(const char *org_path, mode_t typemode, dev_t dev,
 	} else
 		res = -errno;
 #endif
-	free(path);
+	ntfs_free(path);
 
 exit:
-	free(uname);
+	ntfs_free(uname);
 	if (ntfs_inode_close(dir_ni))
 		set_fuse_error(&res);
 	if (utarget)
-		free(utarget);
-	free(dir_path);
+		ntfs_free(utarget);
+	ntfs_free(dir_path);
 	return res;
 }
 
@@ -2395,9 +2395,9 @@ static int ntfs_fuse_mknod_common(const char *org_path, mode_t mode, dev_t dev,
 		res = ntfs_fuse_create_stream(path, stream_name,
 				stream_name_len,fi);
 exit:
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -2509,8 +2509,8 @@ exit:
 		set_fuse_error(&res);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(uname);
-	free(path);
+	ntfs_free(uname);
+	ntfs_free(path);
 	return res;
 }
 
@@ -2591,8 +2591,8 @@ exit:
 		set_fuse_error(&res);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
-	free(uname);
-	free(path);
+	ntfs_free(uname);
+	ntfs_free(path);
 	return res;
 }
 
@@ -2647,9 +2647,9 @@ static int ntfs_fuse_unlink(const char *org_path)
 		res = ntfs_fuse_rm_stream(path, stream_name, stream_name_len);
 #endif
 	}
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return res;
 }
 
@@ -2747,7 +2747,7 @@ static int ntfs_fuse_rename_existing_dest(const char *old_path, const char *new_
 		ret = ntfs_fuse_safe_rename(old_path, new_path, tmp);
 #endif
 	}
-	free(tmp);
+	ntfs_free(tmp);
 	return ret;
 }
 
@@ -2806,10 +2806,10 @@ static int ntfs_fuse_rename(const char *old_path, const char *new_path)
 			goto out;
 		}
 
-		free(path);
+		ntfs_free(path);
 		path = (char*)NULL;
 		if (stream_name_len)
-			free(stream_name);
+			ntfs_free(stream_name);
 
 			/* silently ignore a rename to same inode */
 		stream_name_len = ntfs_fuse_parse_path(old_path,
@@ -2839,9 +2839,9 @@ static int ntfs_fuse_rename(const char *old_path, const char *new_path)
 	if (ret)
 		ntfs_fuse_unlink(new_path);
 out:
-	free(path);
+	ntfs_free(path);
 	if (stream_name_len)
-		free(stream_name);
+		ntfs_free(stream_name);
 	return ret;
 }
 
@@ -3230,7 +3230,7 @@ static int fix_xattr_prefix(const char *name, int namespace, ntfschar **lename)
 			strcpy(prefixed,xattr_ntfs_3g);
 			strcat(prefixed,name);
 			len = ntfs_mbstoucs(prefixed, lename);
-			free(prefixed);
+			ntfs_free(prefixed);
 		} else
 			len = -1;
 		break;
@@ -3360,12 +3360,12 @@ static int ntfs_fuse_getxattr_windows(const char *path, const char *name,
 				strncpy(to, tmp_name, tmp_name_len);
 				to += tmp_name_len;
 			} else {
-				free(tmp_name);
+				ntfs_free(tmp_name);
 				ret = -ERANGE;
 				goto exit;
 			}
 		}
-		free(tmp_name);
+		ntfs_free(tmp_name);
 	}
 	if (errno != ENOENT)
 		ret = -errno;
@@ -3533,7 +3533,7 @@ static int ntfs_fuse_getxattr(const char *path, const char *name,
 exit:
 	if (na)
 		ntfs_attr_close(na);
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 	return res;
@@ -3781,7 +3781,7 @@ static int ntfs_fuse_setxattr(const char *path, const char *name,
 exit:
 	if (na)
 		ntfs_attr_close(na);
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 	return res;
@@ -3970,7 +3970,7 @@ static int ntfs_fuse_removexattr(const char *path, const char *name)
 		}
 	}
 exit:
-	free(lename);
+	ntfs_free(lename);
 	if (ntfs_inode_close(ni))
 		set_fuse_error(&res);
 	return res;
@@ -4554,7 +4554,7 @@ int main(int argc, char *argv[])
 				opts.mnt_point = ctx->abs_mnt_point;
 #endif /* defined(__sun) && defined (__SVR4) */
 			} else {
-				free(ctx->abs_mnt_point);
+				ntfs_free(ctx->abs_mnt_point);
 				ctx->abs_mnt_point = (char*)NULL;
 			}
 		}
@@ -4701,7 +4701,7 @@ int main(int argc, char *argv[])
 	 * too difficult to fix the unmountable mapping file.
 	 */
 	if (ctx->xattrmap_path)
-		free(ctx->xattrmap_path);
+		ntfs_free(ctx->xattrmap_path);
 #endif /* defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS) */
 
 #ifndef DISABLE_PLUGINS
@@ -4743,7 +4743,7 @@ int main(int argc, char *argv[])
 err_out:
 	ntfs_mount_error(opts.device, opts.mnt_point, err);
 	if (ctx->abs_mnt_point)
-		free(ctx->abs_mnt_point);
+		ntfs_free(ctx->abs_mnt_point);
 #if defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS)
 	ntfs_xattr_free_mapping(xattr_mapping);
 #endif /* defined(HAVE_SETXATTR) && defined(XATTR_MAPPINGS) */
@@ -4752,9 +4752,9 @@ err2:
 #ifndef DISABLE_PLUGINS
 	close_reparse_plugins(ctx);
 #endif /* DISABLE_PLUGINS */
-	free(ctx);
-	free(parsed_options);
-	free(opts.options);
-	free(opts.device);
+	ntfs_free(ctx);
+	ntfs_free(parsed_options);
+	ntfs_free(opts.options);
+	ntfs_free(opts.device);
 	return err;
 }

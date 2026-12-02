@@ -48,6 +48,7 @@
 #include "volume.h"
 #include "debug.h"
 #include "dir.h"
+#include "misc.h"
 #include "cluster.h"
 /* #include "version.h" */
 #include "logging.h"
@@ -322,7 +323,7 @@ static int info(ntfs_volume *vol)
 
 			}
 
-			free(rl);
+			ntfs_free(rl);
 		}
 
 		ntfs_attr_put_search_ctx(a_ctx);
@@ -416,7 +417,7 @@ static int dump_file(ntfs_volume *vol, ntfs_inode *ino)
 							(long long)
 							runs[i].length);
 				}
-				free(runs);
+				ntfs_free(runs);
 			}
 		} else {
 			ntfs_log_info("resident\n");
@@ -438,7 +439,7 @@ static int print_match(ntfs_inode *ino, ATTR_RECORD *attr,
 	if (!ino || !attr || !run)
 		return 1;
 
-	buffer = malloc(MAX_PATH);
+	buffer = ntfs_malloc(MAX_PATH);
 	if (!buffer) {
 		ntfs_log_error("!buffer\n");
 		return 1;
@@ -450,7 +451,7 @@ static int print_match(ntfs_inode *ino, ATTR_RECORD *attr,
 	utils_attr_get_name(ino->vol, attr, buffer, MAX_PATH);
 	ntfs_log_info("/%s\n", buffer);
 
-	free(buffer);
+	ntfs_free(buffer);
 	return 0;
 }
 
@@ -534,7 +535,7 @@ int main(int argc, char *argv[])
 			if (unix_name) {
 				ino = ntfs_pathname_to_inode(vol, NULL,
 								unix_name);
-				free(unix_name);
+				ntfs_free(unix_name);
 			}
 #else
 			ino = ntfs_pathname_to_inode(vol, NULL, opts.filename);

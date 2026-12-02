@@ -714,7 +714,7 @@ static void verify_mft_record(ntfs_volume *vol, s64 mft_num)
 verify_mft_record_error:
 
 	if (buffer)
-		free(buffer);
+		ntfs_free(buffer);
 	errors++;
 }
 

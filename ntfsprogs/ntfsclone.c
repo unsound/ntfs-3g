@@ -872,7 +872,7 @@ static void copy_cluster(int rescue, u64 rescue_lcn, u64 lcn)
 		perr_printf("Write failed");
 #endif
 	}
-	free(buff);
+	ntfs_free(buff);
 }
 
 static s64 lseek_out(int fd, s64 pos, int mode)
@@ -1003,7 +1003,7 @@ static void clone_ntfs(u64 nr_clusters, int more_use)
 		}
 	}
 	image_skip_clusters(cl - last_cl - 1);
-	free(buf);
+	ntfs_free(buf);
 }
 
 static void write_empty_clusters(s32 csize, s64 count,
@@ -1023,7 +1023,7 @@ static void write_empty_clusters(s32 csize, s64 count,
 			perr_exit("write_all");
 		progress_update(progress, ++(*p_counter));
 	}
-	free(buff);
+	ntfs_free(buff);
 }
 
 static void restore_image(void)
@@ -1244,13 +1244,13 @@ static void wipe_index_allocation_timestamps(ntfs_inode *ni, ATTR_RECORD *attr)
 		perr_printf("ntfs_rl_pwrite failed for inode %lld",
 				(long long)ni->mft_no);
 out_indexa:
-	free(indexa);
+	ntfs_free(indexa);
 out_na:
 	ntfs_attr_close(na);
 out_bitmap:
-	free(bitmap);
+	ntfs_free(bitmap);
 out_indexr:
-	free(indexr);
+	ntfs_free(indexr);
 }
 
 static void wipe_index_root_timestamps(ATTR_RECORD *attr, sle64 timestamp)
@@ -1625,7 +1625,7 @@ static void copy_wipe_mft(ntfs_walk_clusters_ctx *image, runlist *rl)
 		}
 	}
 	image->current_lcn = current_lcn;
-	free(buff);
+	ntfs_free(buff);
 }
 
 /*
@@ -1708,7 +1708,7 @@ static void copy_wipe_i30(ntfs_walk_clusters_ctx *image, runlist *rl)
 		}
 	}
 	image->current_lcn = current_lcn;
-	free(buff);
+	ntfs_free(buff);
 }
 
 static void dump_clusters(ntfs_walk_clusters_ctx *image, runlist *rl)
@@ -1873,7 +1873,7 @@ static void walk_runs(struct ntfs_walk_cluster *walk)
 	    && (walk->image->ctx->attr->type == AT_DATA))
 		clone_logfile_parts(walk->image, rl);
 
-	free(rl);
+	ntfs_free(rl);
 }
 
 
@@ -2046,7 +2046,7 @@ static int walk_clusters(ntfs_volume *volume, struct ntfs_walk_cluster *walk)
 
 		err = ntfs_file_record_read(volume, mref, &ni->mrec, NULL);
 		if (err == -1) {
-			free(ni);
+			ntfs_free(ni);
 			continue;
 		}
 
@@ -2062,8 +2062,8 @@ static int walk_clusters(ntfs_volume *volume, struct ntfs_walk_cluster *walk)
 			}
 		}
 
-		free(ni->mrec);
-		free(ni);
+		ntfs_free(ni->mrec);
+		ntfs_free(ni);
 
 		if (deleted_inode)
 			continue;
@@ -2498,12 +2498,12 @@ static s64 open_image(void)
 		if (delta > 0) {
 			char *dummy_buf;
 
-			dummy_buf = malloc(delta);
+			dummy_buf = ntfs_malloc(delta);
 			if (!dummy_buf)
 				perr_exit("malloc dummy_buffer");
 			if (read_all(&fd_in, dummy_buf, delta) == -1)
 				perr_exit("read_all");
-			free(dummy_buf);
+			ntfs_free(dummy_buf);
 		}
 	}
 	return le64_to_cpu(image_hdr.device_size);
@@ -2756,7 +2756,7 @@ int main(int argc, char **argv)
 		if (opt.save_image)
 			fclose(stream_out);
 		ntfs_umount(vol,FALSE);
-		free(lcn_bitmap.bm);
+		ntfs_free(lcn_bitmap.bm);
 
 		if (opt.adjust_sector_size) {
 			BOOL dev_opened = TRUE;
@@ -2967,7 +2967,7 @@ int main(int argc, char **argv)
 		mount_volume(0 /*NTFS_MNT_NOATIME*/);
 	}
 
-	free(lcn_bitmap.bm);
+	ntfs_free(lcn_bitmap.bm);
 	setup_lcn_bitmap();
 	memset(&image, 0, sizeof(image));
 	backup_clusters.image = &image;
@@ -2998,6 +2998,6 @@ int main(int argc, char **argv)
 	/* Cppcheck reports a false positive here and doesn't understand that
 	 * 'setup_lcn_bitmap' allocates memory after the last call to 'free'. */
 	/* cppcheck-suppress [doubleFree] */
-	free(lcn_bitmap.bm);
+	ntfs_free(lcn_bitmap.bm);
 	return (0);
 }

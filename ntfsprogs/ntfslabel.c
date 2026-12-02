@@ -397,8 +397,8 @@ static int set_new_serial(ntfs_volume *vol)
 				res = 0;
 				}
 		}
-		free(bs);
-		free(oldbs);
+		ntfs_free(bs);
+		ntfs_free(oldbs);
 	}
 	if (res)
 		ntfs_log_info("Error setting a new serial number\n");
@@ -418,7 +418,7 @@ static int print_serial(ntfs_volume *vol)
 		ntfs_log_info("Serial number : %016llx\n",
 			(long long)le64_to_cpu(bs->volume_serial_number));
 		res = 0;
-		free(bs);
+		ntfs_free(bs);
 	}
 	if (res)
 		ntfs_log_info("Error getting the serial number\n");
@@ -484,7 +484,7 @@ static int change_label(ntfs_volume *vol, char *label)
 	if(!opts.noaction)
 		result = ntfs_volume_rename(vol, new_label, label_len) ? 1 : 0;
 
-	free(new_label);
+	ntfs_free(new_label);
 	return result;
 }
 

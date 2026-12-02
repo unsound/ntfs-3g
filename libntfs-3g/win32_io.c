@@ -1081,7 +1081,7 @@ static BOOL ntfs_device_win32_find_partition(HANDLE handle, DWORD partition_id,
 				0, (BYTE*)drive_layout, buf_size, &i, NULL))
 			break;
 		err = GetLastError();
-		free(drive_layout);
+		ntfs_free(drive_layout);
 		if (err != ERROR_INSUFFICIENT_BUFFER) {
 			ntfs_log_trace("GetDriveLayout failed.\n");
 			errno = ntfs_w32error_to_errno(err);
@@ -1105,11 +1105,11 @@ static BOOL ntfs_device_win32_find_partition(HANDLE handle, DWORD partition_id,
 					PartitionLength.QuadPart;
 			*hidden_sectors = drive_layout->PartitionEntry[i].
 					HiddenSectors;
-			free(drive_layout);
+			ntfs_free(drive_layout);
 			return TRUE;
 		}
 	}
-	free(drive_layout);
+	ntfs_free(drive_layout);
 	errno = ENOENT;
 	return FALSE;
 }
@@ -1553,7 +1553,7 @@ static int ntfs_device_win32_close(struct ntfs_device *dev)
 	} else
 		rvl = CloseHandle(fd->handle);
 	NDevClearOpen(dev);
-	free(fd);
+	ntfs_free(fd);
 	if (!rvl) {
 		errno = ntfs_w32error_to_errno(GetLastError());
 		if (ntdll)
