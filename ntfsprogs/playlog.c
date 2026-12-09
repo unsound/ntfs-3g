@@ -427,23 +427,24 @@ static char *read_raw(ntfs_volume *vol, const LOG_RECORD *logr)
 	char *target;
 	struct STORE *store;
 	LCN lcn;
-	int count;
-	int i;
+	u16 count;
+	u16 i;
 	BOOL fail;
 
 	count = le16_to_cpu(logr->lcns_to_follow);
-	if (!count) {
-		printf("** Error : no lcn to read from\n");
+	if (!count || clustersz > (SIZE_MAX / count)) {
+		printf("** Error : %s\n",
+			!count ? "no lcn to read from" : "oversized lcn read");
 		buffer = (char*)NULL;
 	} else 
-		buffer = (char*)ntfs_malloc(clustersz * count);
+		buffer = (char*)ntfs_malloc(clustersz * ((size_t) count));
 // TODO error messages
 	if (buffer) {
 		fail = FALSE;
 		for (i=0; (i<count) && !fail; i++) {
 			store = (struct STORE*)NULL;
 			lcn = sle64_to_cpu(logr->lcn_list[i]);
-			target = buffer + clustersz*i;
+			target = &buffer[clustersz * ((size_t) i)];
 			if (optn) {
 				store = getclusterentry(lcn, FALSE);
 				if (store) {
